@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valdle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0f1923; --panel:rgba(15,25,35,.86); --line:rgba(236,232,225,.15); --text:#ece8e1; --muted:#9aa5a0;
+          --red:#ff4655; --teal:#17d3c4; --ok:#1f9e5e; --part:#d4892a; --bad:#a3303b; --gold:#f2c94c; }
+  * { box-sizing:border-box; }
+  html { background:var(--bg); }
+  body { margin:0; min-height:100vh; color:var(--text); font-family:Barlow, system-ui, sans-serif; display:flex; flex-direction:column; align-items:center; padding:24px 16px 60px; overflow-x:hidden; }
+  #bg { position:fixed; inset:0; z-index:-2; background:#0f1923 center/cover no-repeat; transition:opacity 1s; opacity:0; }
+  #bg.on { opacity:1; }
+  body::before { content:""; position:fixed; inset:0; z-index:-1; background:linear-gradient(180deg, rgba(15,25,35,.35), rgba(15,25,35,.75) 55%, rgba(15,25,35,.95)); }
+  h1, h2, h3, .tab, button, .head div, .stage { font-family:Anton, Impact, sans-serif; letter-spacing:1.5px; text-transform:uppercase; font-weight:400; }
+  h1 { margin:0; font-size:clamp(48px, 10vw, 84px); line-height:1; text-shadow:0 4px 30px rgba(255,70,85,.45); }
+  h1 span { color:var(--red); }
+  .sub { color:var(--muted); margin:6px 0 18px; text-align:center; }
+  .tabs { display:flex; gap:8px; margin-bottom:22px; flex-wrap:wrap; justify-content:center; }
+  .tab { padding:10px 20px; background:var(--panel); border:1px solid var(--line); color:var(--text); cursor:pointer; font-size:16px; clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%); }
+  .tab.on { background:var(--red); border-color:var(--red); }
+  .panel { width:100%; max-width:900px; background:var(--panel); border:1px solid var(--line); padding:20px; backdrop-filter:blur(6px); position:relative; }
+  .panel::before { content:""; position:absolute; top:-1px; left:-1px; width:40px; height:4px; background:var(--red); }
+  .hidden { display:none !important; }
+  button { padding:12px 26px; background:var(--red); color:#fff; border:0; font-size:18px; cursor:pointer; clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); transition:filter .15s, transform .15s; }
+  button:hover:not(:disabled) { filter:brightness(1.15); transform:translateY(-1px); }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  button.ghost { background:transparent; border:1px solid var(--line); }
+  /* Clássico */
+  .search { position:relative; width:100%; max-width:440px; margin:0 auto; }
+  input { width:100%; padding:14px 16px; font-size:18px; font-family:inherit; background:rgba(0,0,0,.45); color:var(--text); border:2px solid var(--red); outline:none; }
+  ul { list-style:none; margin:0; padding:0; position:absolute; top:100%; left:0; right:0; background:#16222e; max-height:300px; overflow:auto; z-index:5; border:1px solid var(--line); }
+  li { display:flex; align-items:center; gap:10px; padding:6px 10px; cursor:pointer; font-weight:600; }
+  li:hover, li.sel { background:#24384a; }
+  li img { width:40px; height:40px; }
+  .legend { margin:14px 0 4px; display:flex; gap:14px; font-size:13px; color:var(--muted); flex-wrap:wrap; justify-content:center; }
+  .legend i { display:inline-block; width:12px; height:12px; vertical-align:middle; margin-right:4px; }
+  .table { margin-top:16px; overflow-x:auto; }
+  .row { display:grid; grid-template-columns:repeat(6, minmax(92px,1fr)); gap:6px; margin-bottom:6px; min-width:600px; }
+  .head div { text-align:center; font-size:14px; color:var(--muted); border-bottom:2px solid var(--line); padding-bottom:6px; }
+  .cell { height:76px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:14px; font-weight:700; padding:4px; animation:flip .5s both; border:1px solid rgba(255,255,255,.08); }
+  .agent { background:#16222e; flex-direction:column; font-size:12px; }
+  .agent img { width:46px; height:46px; }
+  .ok { background:var(--ok); } .part { background:var(--part); } .bad { background:var(--bad); }
+  @keyframes flip { from { transform:rotateX(90deg); } to { transform:none; } }
+  .win { margin-top:20px; padding:20px; border:2px solid var(--ok); text-align:center; display:flex; gap:20px; align-items:center; justify-content:center; flex-wrap:wrap; background:rgba(31,158,94,.12); }
+  .win img { height:160px; }
+  /* Mayhem */
+  .mh-top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+  .mh-top h2 { margin:0; font-size:26px; }
+  .round { color:var(--teal); font-size:13px; letter-spacing:2px; font-weight:700; }
+  .slots { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin:16px 0; }
+  .slot { min-height:120px; border:1px dashed var(--line); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:8px 4px; font-size:13px; background:rgba(0,0,0,.25); }
+  .slot.full { border:1px solid var(--teal); background:rgba(23,211,196,.08); animation:pop .35s; }
+  .slot b { font-size:15px; }
+  .slot small, .muted { color:var(--muted); }
+  .slot img { width:44px; height:44px; }
+  .role-ico { font-family:Anton, sans-serif; color:var(--teal); font-size:12px; letter-spacing:1px; }
+  @keyframes pop { from { transform:scale(.8); opacity:0; } }
+  .teams { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px,1fr)); gap:12px; }
+  .team { border:1px solid var(--line); padding:14px; cursor:pointer; background:rgba(0,0,0,.3); transition:border-color .15s, transform .15s; animation:pop .4s both; text-align:left; color:var(--text); font-family:Barlow, sans-serif; text-transform:none; letter-spacing:0; clip-path:none; }
+  .team:hover { border-color:var(--red); transform:translateY(-2px); }
+  .team h3 { margin:0; font-size:20px; }
+  .team .ev { color:var(--red); font-weight:700; font-size:13px; margin-bottom:8px; }
+  .team .pl { display:flex; align-items:center; gap:6px; font-size:13px; padding:2px 0; }
+  .team .pl img { width:22px; height:22px; }
+  .tag { display:inline-block; padding:1px 6px; background:var(--red); font-family:Anton, sans-serif; font-size:12px; margin-right:6px; letter-spacing:1px; }
+  .trophy { color:var(--gold); }
+  .players { display:grid; gap:8px; }
+  .player { display:flex; align-items:center; gap:12px; padding:10px 14px; border:1px solid var(--line); background:rgba(0,0,0,.3); cursor:pointer; text-align:left; width:100%; color:var(--text); font-family:Barlow, sans-serif; text-transform:none; letter-spacing:0; font-size:16px; clip-path:none; }
+  .player img { width:48px; height:48px; }
+  .player .nm { font-weight:700; font-size:18px; flex:1; }
+  .player:hover:not(:disabled) { border-color:var(--teal); transform:none; }
+  .rating { font-family:Anton, sans-serif; font-size:20px; color:var(--teal); }
+  .center { text-align:center; }
+  .vs { display:grid; grid-template-columns:1fr auto 1fr; gap:12px; align-items:center; }
+  .vs .big { font-family:Anton, sans-serif; font-size:42px; color:var(--red); }
+  .lineup { display:grid; gap:4px; }
+  .lineup div { display:flex; align-items:center; gap:6px; padding:4px 8px; background:rgba(0,0,0,.3); font-size:14px; }
+  .lineup img { width:26px; height:26px; }
+  .lineup small { margin-left:auto; color:var(--muted); }
+  .bracket { display:flex; gap:4px; margin:12px 0; }
+  .stage { flex:1; text-align:center; padding:8px 2px; font-size:13px; background:rgba(0,0,0,.35); border-bottom:3px solid var(--line); }
+  .stage.done { border-color:var(--ok); } .stage.lost { border-color:var(--red); color:var(--red); } .stage.now { border-color:var(--teal); color:var(--teal); }
+  .maps { margin:12px auto; display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+  .map { padding:8px 14px; font-weight:700; background:rgba(0,0,0,.35); border-left:4px solid var(--bad); }
+  .map.w { border-color:var(--ok); }
+  .result h2 { font-size:clamp(30px,6vw,52px); margin:8px 0; }
+  @media (max-width:640px) {
+    .slots { grid-template-columns:repeat(3,1fr); }
+    .vs { grid-template-columns:1fr; } .vs .big { text-align:center; }
+  }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<h1>Val<span>dle</span></h1>
+<p class="sub">O jogo diário de adivinhação de VALORANT</p>
+<div class="tabs">
+  <button class="tab on" data-tab="classic">Clássico</button>
+  <button class="tab" data-tab="mayhem">Champions Mayhem</button>
+</div>
+
+<section id="classic" class="panel">
+  <h2 class="center" style="margin:0 0 12px">Adivinhe o agente de hoje</h2>
+  <div class="search">
+    <input id="q" placeholder="Digite o nome de um agente..." autocomplete="off" aria-label="Nome do agente">
+    <ul id="list"></ul>
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--ok)"></i>Correto</span>
+    <span><i style="background:var(--part)"></i>Mesmo continente</span>
+    <span><i style="background:var(--bad)"></i>Errado</span>
+    <span>↑ ↓ lançado depois / antes</span>
+  </div>
+  <div class="table">
+    <div class="row head"><div>Agente</div><div>Gênero</div><div>Função</div><div>Espécie</div><div>Origem</div><div>Lançamento</div></div>
+    <div id="guesses"></div>
+  </div>
+  <div id="win"></div>
+</section>
+
+<section id="mayhem" class="panel hidden">
+  <div id="mh"></div>
+</section>
+
+<script src="data.js"></script>
+<script>
+// ---------- Agentes: [nome, gênero, função, espécie, país, continente, ano] ----------
+const AGENTS = [
+  ["Brimstone","Masculino","Controlador","Humano","EUA","América",2020],
+  ["Viper","Feminino","Controlador","Humano","EUA","América",2020],
+  ["Omen","Masculino","Controlador","Radiante","Desconhecido","Desconhecido",2020],
+  ["Killjoy","Feminino","Sentinela","Humano","Alemanha","Europa",2020],
+  ["Cypher","Masculino","Sentinela","Humano","Marrocos","África",2020],
+  ["Sova","Masculino","Iniciador","Humano","Rússia","Europa",2020],
+  ["Sage","Feminino","Sentinela","Radiante","China","Ásia",2020],
+  ["Phoenix","Masculino","Duelista","Radiante","Reino Unido","Europa",2020],
+  ["Jett","Feminino","Duelista","Radiante","Coreia do Sul","Ásia",2020],
+  ["Reyna","Feminino","Duelista","Radiante","México","América",2020],
+  ["Raze","Feminino","Duelista","Humano","Brasil","América",2020],
+  ["Breach","Masculino","Iniciador","Humano","Suécia","Europa",2020],
+  ["Skye","Feminino","Iniciador","Radiante","Austrália","Oceania",2020],
+  ["Yoru","Masculino","Duelista","Radiante","Japão","Ásia",2021],
+  ["Astra","Feminino","Controlador","Radiante","Gana","África",2021],
+  ["KAY/O","Robô","Iniciador","Robô","Desconhecido","Desconhecido",2021],
+  ["Chamber","Masculino","Sentinela","Humano","França","Europa",2021],
+  ["Neon","Feminino","Duelista","Radiante","Filipinas","Ásia",2022],
+  ["Fade","Feminino","Iniciador","Radiante","Turquia","Europa",2022],
+  ["Harbor","Masculino","Controlador","Humano","Índia","Ásia",2022],
+  ["Gekko","Masculino","Iniciador","Humano","EUA","América",2023],
+  ["Deadlock","Feminino","Sentinela","Humano","Noruega","Europa",2023],
+  ["Iso","Masculino","Duelista","Radiante","China","Ásia",2023],
+  ["Clove","Não-binário","Controlador","Radiante","Reino Unido","Europa",2024],
+  ["Vyse","Feminino","Sentinela","Radiante","Desconhecido","Desconhecido",2024],
+  ["Tejo","Masculino","Iniciador","Humano","Colômbia","América",2025],
+  ["Waylay","Feminino","Duelista","Radiante","Tailândia","Ásia",2025],
+  ["Veto","Masculino","Sentinela","Radiante","Senegal","África",2025],
+].map(([name,gender,role,species,country,continent,year]) => ({name,gender,role,species,country,continent,year,icon:"",portrait:""}));
+const agentBy = n => AGENTS.find(a => a.name.toLowerCase().replace("/", "") === n.toLowerCase().replace("/", ""));
+const $ = id => document.getElementById(id);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const img = src => src ? `<img src="${src}" alt="">` : "";
+
+// ---------- Abas ----------
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
+  $("classic").classList.toggle("hidden", t.dataset.tab !== "classic");
+  $("mayhem").classList.toggle("hidden", t.dataset.tab !== "mayhem");
+  try { localStorage.setItem("valdle-tab", t.dataset.tab); } catch {}
+});
+
+// ---------- Modo clássico ----------
+const today = new Date().toISOString().slice(0,10);
+const seed = [...today].reduce((h,c) => (h*31 + c.charCodeAt(0)) >>> 0, 7);
+let answer = AGENTS[seed % AGENTS.length], guessed = [], daily = true;
+const KEY = "valdle-" + today;
+const q = $("q"), list = $("list");
+
+function cell(cls, text) { const d = document.createElement("div"); d.className = "cell " + cls; d.textContent = text; return d; }
+function addRow(a, animate) {
+  const row = document.createElement("div"); row.className = "row";
+  const ag = document.createElement("div"); ag.className = "cell agent"; ag.innerHTML = img(a.icon); ag.append(a.name);
+  row.append(ag);
+  const cmp = k => a[k] === answer[k] ? "ok" : "bad";
+  const country = a.country === answer.country ? "ok" : a.continent === answer.continent && a.continent !== "Desconhecido" ? "part" : "bad";
+  const arrow = a.year === answer.year ? "" : a.year < answer.year ? " ↑" : " ↓";
+  [cell(cmp("gender"), a.gender), cell(cmp("role"), a.role), cell(cmp("species"), a.species), cell(country, a.country), cell(cmp("year"), a.year + arrow)]
+    .forEach((c, i) => { c.style.animationDelay = animate ? (i + 1) * 0.25 + "s" : "0s"; row.append(c); });
+  $("guesses").prepend(row);
+}
+function guess(a, animate = true) {
+  guessed.push(a.name); addRow(a, animate);
+  q.value = ""; list.innerHTML = "";
+  if (daily) try { localStorage.setItem(KEY, JSON.stringify(guessed)); } catch {}
+  if (a !== answer) return;
+  q.disabled = true;
+  $("win").innerHTML = `<div class="win">${img(answer.portrait)}<div><h2>GG! Era ${answer.name}</h2><p>Você acertou em ${guessed.length} tentativa(s).</p><button id="again">Jogar de novo</button></div></div>`;
+  $("again").onclick = () => {
+    daily = false; guessed = []; $("guesses").innerHTML = ""; $("win").innerHTML = "";
+    answer = pick(AGENTS); q.disabled = false; q.focus();
+  };
+}
+let sel = 0;
+q.addEventListener("input", () => {
+  const t = q.value.trim().toLowerCase();
+  const opts = t ? AGENTS.filter(a => a.name.toLowerCase().startsWith(t) && !guessed.includes(a.name)) : [];
+  sel = 0; list.innerHTML = "";
+  opts.forEach((a, i) => {
+    const li = document.createElement("li"); if (!i) li.className = "sel";
+    li.innerHTML = img(a.icon); li.append(a.name); li.onclick = () => guess(a); list.append(li);
+  });
+});
+q.addEventListener("keydown", e => {
+  const items = [...list.children]; if (!items.length) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault(); items[sel].className = "";
+    sel = (sel + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length; items[sel].className = "sel";
+  } else if (e.key === "Enter") items[sel].click();
+});
+
+// ---------- Champions Mayhem ----------
+const SLOTS = ["Duelista", "Iniciador", "Controlador", "Sentinela", "Flex"];
+const STAGES = ["Fase de Grupos", "Quartas", "Semifinal", "Grande Final"];
+const TEAMS = EVENTS.flatMap(ev => {
+  const byTag = {};
+  ev.data.trim().split("\n").forEach(line => {
+    const [tag, name, agent, rating] = line.trim().split(/\s+/);
+    const a = agentBy(agent);
+    (byTag[tag] ??= []).push({ name, agent: a, rating: +rating });
+  });
+  return Object.entries(byTag).map(([tag, players]) => {
+    const team = { id: ev.name + tag, tag, name: TEAM_NAMES[tag] || tag, event: ev.name, champ: ev.champ === tag, players };
+    players.forEach(p => p.team = team);
+    team.power = players.slice().sort((a, b) => b.rating - a.rating).slice(0, 5).reduce((s, p) => s + p.rating, 0) / 5;
+    return team;
+  });
+});
+TEAMS.sort((a, b) => a.power - b.power);
+console.assert(TEAMS.every(t => t.players.every(p => p.agent && p.team.name)), "agente ou time desconhecido em data.js");
+
+let mh; // estado da partida
+function newRun() { mh = { round: 0, rerolls: 3, picks: {}, offer: null, team: null, stage: 0, history: [] }; renderSpin(); }
+const slotFor = p => Object.values(mh.picks).some(x => x.name === p.name) ? null : !mh.picks[p.agent.role] ? p.agent.role : !mh.picks.Flex ? "Flex" : null;
+
+function slotsHtml(picks = mh.picks) {
+  return `<div class="slots">${SLOTS.map(s => { const p = picks[s]; return p
+    ? `<div class="slot full"><span class="role-ico">${s}</span>${img(p.agent.icon)}<b>${p.name}</b><small>${p.team.tag} · ${p.team.event.replace("Champions ", "")}</small></div>`
+    : `<div class="slot"><span class="role-ico">${s}</span><small>vazio</small></div>`; }).join("")}</div>`;
+}
+function header(title) {
+  return `<div class="mh-top"><div><div class="round">Rodada ${Math.min(mh.round + 1, 5)} / 5</div><h2>${title}</h2></div>
+    <span class="muted">Monte um time com 1 jogador por função</span></div>`;
+}
+function renderSpin() {
+  $("mh").innerHTML = header("Gire para sortear times") + `<div class="center" style="padding:20px"><button id="spin">Girar</button></div>` + slotsHtml();
+  $("spin").onclick = spin;
+}
+function spin() {
+  const ok = TEAMS.filter(t => t.players.some(slotFor));
+  mh.offer = ok.sort(() => Math.random() - .5).slice(0, 3);
+  renderOffer();
+}
+function renderOffer() {
+  $("mh").innerHTML = header("Escolha um time") + `<div class="teams">${mh.offer.map((t, i) => `
+    <button class="team" data-i="${i}" style="animation-delay:${i * .12}s">
+      <h3><span class="tag">${t.tag}</span>${t.name} ${t.champ ? '<span class="trophy" title="Campeão do evento">🏆</span>' : ""}</h3>
+      <div class="ev">${t.event}</div>
+      ${t.players.map(p => `<div class="pl">${img(p.agent.icon)}${p.name}</div>`).join("")}
+    </button>`).join("")}</div>
+    <div class="center" style="margin-top:14px"><button class="ghost" id="reroll" ${mh.rerolls ? "" : "disabled"}>Sortear de novo (${mh.rerolls} restantes)</button></div>` + slotsHtml();
+  document.querySelectorAll(".team").forEach(b => b.onclick = () => { mh.team = mh.offer[b.dataset.i]; renderPlayers(); });
+  $("reroll").onclick = () => { mh.rerolls--; spin(); };
+}
+function renderPlayers() {
+  const t = mh.team;
+  $("mh").innerHTML = header(`${t.name} — ${t.event}`) + `<div class="players">${t.players.map((p, i) => { const s = slotFor(p); return `
+    <button class="player" data-i="${i}" ${s ? "" : "disabled"}>${img(p.agent.icon)}
+      <span class="nm">${p.name}<br><small class="muted">${p.agent.name} · ${p.agent.role}${s === "Flex" ? " → Flex" : ""}</small></span>
+      <span class="rating">${p.rating.toFixed(2)}</span></button>`; }).join("")}</div>` + slotsHtml();
+  document.querySelectorAll(".player").forEach(b => b.onclick = () => {
+    const p = t.players[b.dataset.i]; mh.picks[slotFor(p)] = p; mh.round++;
+    mh.round === 5 ? renderReady() : renderSpin();
+  });
+}
+function myPower() {
+  const ps = Object.values(mh.picks);
+  const counts = {}; ps.forEach(p => counts[p.team.id] = (counts[p.team.id] || 0) + 1);
+  const chem = Object.values(counts).reduce((s, n) => s + (n - 1) * 0.02, 0); // química: jogadores do mesmo elenco
+  return { base: ps.reduce((s, p) => s + p.rating, 0) / 5, chem };
+}
+function bracketHtml(lostAt) {
+  return `<div class="bracket">${[...STAGES, "Campeão"].map((s, i) =>
+    `<div class="stage ${i < mh.stage ? "done" : i === lostAt ? "lost" : i === mh.stage ? "now" : ""}">${s}</div>`).join("")}</div>`;
+}
+function renderReady() {
+  const { base, chem } = myPower();
+  $("mh").innerHTML = `<div class="center"><div class="round">Champions Mayhem</div><h2 style="font-size:34px;margin:4px 0">Pronto para o torneio</h2>
+    <p class="muted">Rating médio <b class="rating">${base.toFixed(2)}</b>${chem ? ` · química +${chem.toFixed(2)}` : ""}</p></div>
+    ${slotsHtml()}<div class="center"><button id="go">Jogar</button></div>`;
+  $("go").onclick = renderMatch;
+}
+function lineup(ps) {
+  return `<div class="lineup">${ps.map(p => `<div>${img(p.agent.icon)}<b>${p.name}</b><small>${p.team.tag} ${p.team.event.slice(-4)} · ${p.rating.toFixed(2)}</small></div>`).join("")}</div>`;
+}
+function renderMatch() {
+  // adversários ficam mais fortes a cada fase (faixas da lista ordenada por força)
+  const n = TEAMS.length, bands = [[0, .6], [.3, .8], [.55, 1], [.75, 1]][mh.stage];
+  const opp = pick(TEAMS.slice(Math.floor(bands[0] * n), Math.floor(bands[1] * n)));
+  const oppPlayers = opp.players.slice().sort((a, b) => b.rating - a.rating).slice(0, 5);
+  $("mh").innerHTML = `<div class="round center">${STAGES[mh.stage]}</div>${bracketHtml()}
+    <div class="vs"><div><h3>Seu time</h3>${lineup(SLOTS.map(s => mh.picks[s]))}</div><div class="big">VS</div>
+    <div><h3><span class="tag">${opp.tag}</span>${opp.name} <small class="muted">${opp.event}</small></h3>${lineup(oppPlayers)}</div></div>
+    <div class="center" style="margin-top:16px"><button id="play">Iniciar partida</button></div>`;
+  $("play").onclick = () => playMatch(opp);
+}
+function playMatch(opp) {
+  const { base, chem } = myPower();
+  const p = 1 / (1 + Math.exp(-(base + chem - opp.power) * 14));
+  const need = mh.stage === 3 ? 3 : 2; // final é MD5
+  const maps = []; let w = 0, l = 0;
+  while (w < need && l < need) {
+    const won = Math.random() < p; won ? w++ : l++;
+    const lose = Math.floor(Math.random() * 10) + 2, ot = Math.random() < .12;
+    maps.push({ won, score: ot ? (won ? `14–12` : `12–14`) : (won ? `13–${lose}` : `${lose}–13`) });
+  }
+  const won = w > l;
+  mh.history.push({ stage: STAGES[mh.stage], opp, w, l });
+  const mapsHtml = `<div class="maps">${maps.map((m, i) => `<div class="map ${m.won ? "w" : ""}">Mapa ${i + 1}: ${m.score}</div>`).join("")}</div>`;
+  if (won) mh.stage++;
+  if (won && mh.stage < 4) {
+    $("mh").innerHTML = `<div class="center result"><div class="round">${STAGES[mh.stage - 1]}</div><h2 style="color:var(--ok)">Vitória ${w}–${l}</h2>
+      <p class="muted">contra ${opp.name} (${opp.event})</p>${mapsHtml}${bracketHtml()}<button id="next">Próxima fase</button></div>`;
+    $("next").onclick = renderMatch;
+  } else renderEnd(won, mapsHtml);
+}
+function renderEnd(champion, mapsHtml) {
+  const last = mh.history.at(-1);
+  $("mh").innerHTML = `<div class="center result"><div class="round">Resultado</div>
+    <h2 style="color:${champion ? "var(--gold)" : "var(--red)"}">${champion ? "🏆 Campeões do mundo!" : "Fim da linha"}</h2>
+    <p class="muted">${champion ? `Venceu ${last.opp.name} na grande final por ${last.w}–${last.l}` : `Eliminado em ${last.stage} por ${last.opp.name} (${last.l}–${last.w})`}</p>
+    ${mapsHtml}${bracketHtml(champion ? -1 : mh.stage)}</div>${slotsHtml()}
+    <div class="center"><button id="restart">Jogar de novo</button></div>`;
+  $("restart").onclick = newRun;
+}
+
+// ---------- Imagens da API pública (ícones, retratos, mapa de fundo) ----------
+const api = path => fetch("https://valorant-api.com/v1/" + path).then(r => r.json()).then(j => j.data);
+Promise.allSettled([
+  api("agents?isPlayableCharacter=true").then(data => data.forEach(d => {
+    const a = agentBy(d.displayName); if (a) { a.icon = d.displayIconSmall || d.displayIcon; a.portrait = d.fullPortrait || ""; }
+  })),
+  api("maps").then(maps => {
+    const m = pick(maps.filter(m => m.splash && m.tacticalDescription));
+    const bg = $("bg"); const im = new Image();
+    im.onload = () => { bg.style.backgroundImage = `url(${m.splash})`; bg.classList.add("on"); };
+    im.src = m.splash;
+  }),
+]).finally(() => {
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
+  saved.forEach(n => { const a = AGENTS.find(a => a.name === n); if (a) guess(a, false); });
+  newRun();
+  try { if (localStorage.getItem("valdle-tab") === "mayhem") document.querySelector('[data-tab="mayhem"]').click(); } catch {}
+});
+</script>
+</body>
+</html>
