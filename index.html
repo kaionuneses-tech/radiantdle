@@ -368,6 +368,9 @@ const kda = p => p.k == null ? "—" : `${p.k}/${p.d}/${p.a}`;
 const hard = () => mh.mode === "dificil";
 // a TAG fica por baixo; se a logo não carregar, a imagem some e a TAG aparece
 const teamLogo = t => `<span class="logo"><span class="logo-tag">${t.tag}</span>${TEAM_LOGOS[t.tag] ? `<img src="${TEAM_LOGOS[t.tag]}" alt="" onerror="this.remove()">` : ""}</span>`;
+// no difícil a ordem dos jogadores não pode entregar o rating (data.js vem ordenado por rating)
+const inOrder = ps => hard() ? ps.slice().sort((a, b) => a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1) : ps;
+const picked = p => Object.values(mh.picks).some(x => x.name === p.name);
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 let mh; // estado da partida
@@ -413,7 +416,7 @@ function spin() {
 }
 function teamCard(t, i) {
   const players = hard()
-    ? t.players.map(p => `<div class="pl">${p.name}</div>`).join("")
+    ? inOrder(t.players).map(p => `<div class="pl">${p.name}</div>`).join("")
     : t.players.map(p => `<div class="pl">${roleIco(p.agent.role)}${img(p.agent.icon)}<span class="pn">${p.name}</span><span class="st">${p.rating.toFixed(2)}</span><span class="st kd">${kda(p)}</span></div>`).join("");
   return `<button class="team" data-i="${i}" style="animation-delay:${i * .12}s">
     <div class="team-head">${teamLogo(t)}<div><h3>${t.name}${!hard() && t.champ ? ' <span class="trophy" title="Campeão do evento">🏆</span>' : ""}</h3>
@@ -423,23 +426,24 @@ function teamCard(t, i) {
 }
 function renderOffer() {
   $("mh").innerHTML = header("Escolha um time") + `<div class="teams">${mh.offer.map(teamCard).join("")}</div>
-    <div class="center reroll-wrap"><button class="reroll" id="reroll" ${mh.rerolls ? "" : "disabled"}>${spinIco}${mh.rerolls ? "Sortear de novo" : "Sem sorteios"}</button>
+    <div class="center reroll-wrap"><button class="reroll${mh.rolled ? " go" : ""}" id="reroll" ${mh.rerolls ? "" : "disabled"}>${spinIco}${mh.rerolls ? "Sortear de novo" : "Sem sorteios"}</button>
       <div class="pips" aria-label="${plural(mh.rerolls, "sorteio")} restante${mh.rerolls === 1 ? "" : "s"}">${[0, 1, 2].map(i => `<i class="${i < mh.rerolls ? "on" : ""}"></i>`).join("")}</div></div>` + slotsHtml();
   document.querySelectorAll(".team").forEach(b => b.onclick = () => { mh.team = mh.offer[b.dataset.i]; renderPlayers(); });
-  $("reroll").onclick = e => { mh.rerolls--; e.currentTarget.classList.add("go"); setTimeout(spin, 280); };
+  mh.rolled = false;
+  $("reroll").onclick = () => { if (mh.rerolls <= 0) return; mh.rerolls--; mh.rolled = true; spin(); }; // troca na hora; o ícone gira na carta nova
 }
 function renderPlayers() {
   const t = mh.team;
-  $("mh").innerHTML = header(`${teamLogo(t)} ${t.name} <small class="muted">${hard() ? t.year : t.event}</small>`) + `<div class="players">${t.players.map((p, i) => { const s = slotFor(p); return hard()
+  $("mh").innerHTML = header(`${teamLogo(t)} ${t.name} <small class="muted">${hard() ? t.year : t.event}</small>`) + `<div class="players">${inOrder(t.players).map(p => { const s = slotFor(p), i = t.players.indexOf(p); return hard()
     ? `<button class="player" data-i="${i}"><span class="nm">${p.name}</span><span class="why" aria-live="polite"></span></button>`
     : `<button class="player" data-i="${i}" ${s ? "" : "disabled"}>${img(p.agent.icon)}
-      <span class="nm">${p.name}<small>${p.agent.name} · ${p.agent.role}${s === "Flex" ? " → Flex" : ""}${s ? "" : " · sem vaga"}</small></span>
+      <span class="nm">${p.name}<small>${p.agent.name} · ${p.agent.role}${s === "Flex" ? " → Flex" : ""}${s ? "" : picked(p) ? " · já está no time" : " · sem vaga"}</small></span>
       <span class="kda"><small>K/D/A</small>${kda(p)}</span><span class="rating">${p.rating.toFixed(2)}</span></button>`; }).join("")}</div>`
     + `<div class="center"><button class="ghost" id="back">Voltar aos times</button></div>` + slotsHtml();
   document.querySelectorAll(".player").forEach(b => b.onclick = () => {
     const p = t.players[b.dataset.i], s = slotFor(p);
     if (!s) { // só acontece no difícil: recusa sem gastar a rodada
-      b.querySelector(".why").textContent = `Sem vaga de ${p.agent.role}`;
+      b.querySelector(".why").textContent = picked(p) ? "Já está no seu time" : `Sem vaga de ${p.agent.role}`;
       b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); return;
     }
     mh.picks[s] = p; mh.lastSlot = s; mh.round++;
@@ -477,7 +481,7 @@ function renderMatch() {
   const oppPlayers = opp.players.slice().sort((a, b) => b.rating - a.rating).slice(0, 5);
   $("mh").innerHTML = `<div class="round center">${STAGES[mh.stage]}</div>${bracketHtml()}
     <div class="vs"><div><h3>Seu time</h3>${lineup(SLOTS.map(s => mh.picks[s]))}</div><div class="big">VS</div>
-    <div><h3>${teamLogo(opp)} ${opp.name} <small class="muted">${hard() ? opp.year : opp.event}</small></h3>${lineup(oppPlayers)}</div></div>
+    <div><h3>${teamLogo(opp)} ${opp.name} <small class="muted">${hard() ? opp.year : opp.event}</small></h3>${lineup(inOrder(oppPlayers))}</div></div>
     <div class="center" style="margin-top:16px"><button id="play">Iniciar partida</button></div>`;
   $("play").onclick = () => renderSeries(opp, simulateSeries(opp, oppPlayers));
 }
