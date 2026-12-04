@@ -73,26 +73,73 @@
   .round { color:var(--teal); font-size:13px; letter-spacing:2px; font-weight:700; }
   .slots { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin:16px 0; }
   .slot { min-height:120px; border:1px dashed var(--line); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:8px 4px; font-size:13px; background:rgba(0,0,0,.25); }
-  .slot.full { border:1px solid var(--teal); background:rgba(23,211,196,.08); animation:pop .35s; }
+  .slot.full { border:1px solid var(--teal); background:rgba(23,211,196,.08); }
+  .slot.pop { animation:slotIn .55s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes slotIn { 0% { transform:scale(.6); opacity:0; } 60% { box-shadow:0 0 0 6px rgba(23,211,196,.35); } }
+  .ri { width:14px; height:14px; fill:currentColor; vertical-align:-2px; margin-right:4px; flex:none; }
   .slot b { font-size:15px; }
   .slot small, .muted { color:var(--muted); }
   .slot img { width:44px; height:44px; }
   .role-ico { font-family:Anton, sans-serif; color:var(--teal); font-size:12px; letter-spacing:1px; }
   @keyframes pop { from { transform:scale(.8); opacity:0; } }
   .teams { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px,1fr)); gap:12px; }
-  .team { border:1px solid var(--line); padding:14px; cursor:pointer; background:rgba(0,0,0,.3); transition:border-color .15s, transform .15s; animation:pop .4s both; text-align:left; color:var(--text); font-family:Barlow, sans-serif; text-transform:none; letter-spacing:0; clip-path:none; }
-  .team:hover { border-color:var(--red); transform:translateY(-2px); }
-  .team h3 { margin:0; font-size:20px; }
-  .team .ev { color:var(--red); font-weight:700; font-size:13px; margin-bottom:8px; }
-  .team .pl { display:flex; align-items:center; gap:6px; font-size:13px; padding:2px 0; }
+  /* carta de time: canto cortado, borda desenhada por um pseudo-elemento */
+  .team { position:relative; padding:16px; cursor:pointer; background:linear-gradient(160deg, #1b2a38, #121d27 60%); text-align:left; color:var(--text); font-family:Barlow, sans-serif; text-transform:none; letter-spacing:0; font-size:14px;
+          clip-path:polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px)); animation:deal .5s cubic-bezier(.2,.9,.3,1.15) both; transition:transform .18s, filter .18s; }
+  .team::before { content:""; position:absolute; inset:0; padding:1px; background:linear-gradient(160deg, var(--line), transparent 40%, var(--line)); clip-path:inherit;
+                  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; pointer-events:none; }
+  .team::after { content:""; position:absolute; right:0; top:0; width:26px; height:26px; background:linear-gradient(225deg, var(--red) 50%, transparent 50%); transition:width .18s, height .18s; }
+  .team:hover, .team:focus-visible { transform:translateY(-4px); filter:brightness(1.12); }
+  .team:hover::after, .team:focus-visible::after { width:40px; height:40px; }
+  @keyframes deal { from { opacity:0; transform:translateY(30px) rotate(-3deg) scale(.95); } }
+  .team-head { display:flex; gap:12px; align-items:center; margin-bottom:12px; }
+  .team h3 { margin:0; font-size:22px; line-height:1.05; }
+  .team .ev { color:var(--red); font-family:Anton, sans-serif; font-size:15px; letter-spacing:1px; margin-top:4px; }
+  .logo { position:relative; width:46px; height:46px; flex:none; display:inline-grid; place-items:center; vertical-align:middle; }
+  .logo img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  .logo-tag { font-family:Anton, sans-serif; font-size:13px; letter-spacing:1px; padding:3px 5px; background:var(--red); }
+  .logo:has(img) .logo-tag { visibility:hidden; }
+  h2 .logo, h3 .logo { width:32px; height:32px; margin-right:4px; }
+  .pls { display:grid; gap:2px; }
+  .team .pl { display:grid; grid-template-columns:auto auto 1fr auto auto; align-items:center; gap:6px; padding:3px 0; border-top:1px solid rgba(236,232,225,.06); }
+  .team .pls .pl:only-child, .team .pl:not(:has(.pn)) { display:block; }
+  .team .pl-h { border:0; color:var(--muted); font-size:11px; }
   .team .pl img { width:22px; height:22px; }
+  .team .pl .ri { color:var(--teal); }
+  .team .st { color:var(--muted); font-variant-numeric:tabular-nums; text-align:right; }
+  .team .kd { min-width:68px; }
+  .mh-title { font-size:clamp(30px,6vw,44px); margin:4px 0; }
+  .modes { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:20px 0; }
+  .mode { display:flex; flex-direction:column; gap:8px; align-items:flex-start; text-align:left; padding:22px; background:rgba(0,0,0,.35); border:1px solid var(--line); color:var(--text); text-transform:none; letter-spacing:0; font-family:Barlow, sans-serif; font-size:15px; }
+  .mode b { font-family:Anton, sans-serif; font-size:30px; letter-spacing:1.5px; text-transform:uppercase; font-weight:400; }
+  .mode span { color:var(--muted); }
+  .mode.on { border-color:var(--red); background:rgba(255,70,85,.12); box-shadow:inset 4px 0 0 var(--red); }
+  .dots { display:flex; gap:6px; } .dots i, .pips i { width:10px; height:10px; transform:rotate(45deg); border:1px solid var(--teal); }
+  .dots i.on, .pips i.on { background:var(--teal); }
+  .spin-wrap { padding:22px; }
+  .spin-btn, .reroll { display:inline-flex; align-items:center; gap:10px; }
+  .spin-btn { font-size:24px; padding:16px 40px; }
+  .spin-ico { width:22px; height:22px; flex:none; }
+  .spin-btn:hover .spin-ico, .reroll:hover:not(:disabled) .spin-ico { transform:rotate(-90deg); transition:transform .25s; }
+  .reroll.go .spin-ico { animation:turn .3s linear; }
+  @keyframes turn { to { transform:rotate(-360deg); } }
+  .reroll-wrap { margin-top:16px; }
+  .reroll { background:transparent; border:1px solid var(--red); color:var(--text); font-size:16px; }
+  .reroll:hover:not(:disabled) { background:rgba(255,70,85,.15); }
+  .pips { display:flex; gap:8px; justify-content:center; margin-top:10px; } .pips i { border-color:var(--red); } .pips i.on { background:var(--red); }
   .tag { display:inline-block; padding:1px 6px; background:var(--red); font-family:Anton, sans-serif; font-size:12px; margin-right:6px; letter-spacing:1px; }
   .trophy { color:var(--gold); }
   .players { display:grid; gap:8px; }
-  .player { display:flex; align-items:center; gap:12px; padding:10px 14px; border:1px solid var(--line); background:rgba(0,0,0,.3); cursor:pointer; text-align:left; width:100%; color:var(--text); font-family:Barlow, sans-serif; text-transform:none; letter-spacing:0; font-size:16px; clip-path:none; }
-  .player img { width:48px; height:48px; }
-  .player .nm { font-weight:700; font-size:18px; flex:1; }
-  .player:hover:not(:disabled) { border-color:var(--teal); transform:none; }
+  .player { display:flex; align-items:center; gap:14px; padding:12px 16px; border:1px solid var(--line); border-left:4px solid var(--line); background:rgba(0,0,0,.3); cursor:pointer; text-align:left; width:100%; color:var(--text); font-family:Barlow, sans-serif; text-transform:none; letter-spacing:0; font-size:16px; clip-path:none; animation:rowIn .35s both; }
+  .player:nth-child(2) { animation-delay:.05s; } .player:nth-child(3) { animation-delay:.1s; } .player:nth-child(4) { animation-delay:.15s; } .player:nth-child(5) { animation-delay:.2s; } .player:nth-child(n+6) { animation-delay:.25s; }
+  .player img { width:52px; height:52px; }
+  .player .nm { font-family:Anton, sans-serif; font-size:24px; letter-spacing:1px; flex:1; display:flex; flex-direction:column; }
+  .player .nm small { font-family:Barlow, sans-serif; font-size:13px; letter-spacing:0; color:var(--muted); }
+  .player .kda { display:flex; flex-direction:column; align-items:flex-end; font-weight:700; font-variant-numeric:tabular-nums; }
+  .player .kda small { color:var(--muted); font-size:11px; font-weight:400; }
+  .player .why { color:var(--red); font-weight:700; }
+  .player:hover:not(:disabled), .player:focus-visible { border-color:var(--teal); border-left-color:var(--teal); background:rgba(23,211,196,.08); transform:translateX(4px); }
+  .player.shake { animation:shake .35s; border-left-color:var(--red); }
   .rating { font-family:Anton, sans-serif; font-size:20px; color:var(--teal); }
   .center { text-align:center; }
   .vs { display:grid; grid-template-columns:1fr auto 1fr; gap:12px; align-items:center; }
@@ -110,6 +157,8 @@
   .result h2 { font-size:clamp(30px,6vw,52px); margin:8px 0; }
   @media (max-width:640px) {
     .slots { grid-template-columns:repeat(3,1fr); }
+    .modes { grid-template-columns:1fr; }
+    .player .nm { font-size:19px; } .player .kda { display:none; }
     .vs { grid-template-columns:1fr; } .vs .big { text-align:center; }
   }
 </style>
@@ -256,12 +305,12 @@ const STAGES = ["Fase de Grupos", "Quartas", "Semifinal", "Grande Final"];
 const TEAMS = EVENTS.flatMap(ev => {
   const byTag = {};
   ev.data.trim().split("\n").forEach(line => {
-    const [tag, name, agent, rating] = line.trim().split(/\s+/);
-    const a = agentBy(agent);
-    (byTag[tag] ??= []).push({ name, agent: a, rating: +rating });
+    const [tag, name, agent, rating, k, d, a] = line.trim().split(/\s+/);
+    const has = k !== undefined;
+    (byTag[tag] ??= []).push({ name, agent: agentBy(agent), rating: +rating, k: has ? +k : null, d: has ? +d : null, a: has ? +a : null });
   });
   return Object.entries(byTag).map(([tag, players]) => {
-    const team = { id: ev.name + tag, tag, name: TEAM_NAMES[tag] || tag, event: ev.name, champ: ev.champ === tag, players };
+    const team = { id: ev.name + tag, tag, name: TEAM_NAMES[tag] || tag, event: ev.name, year: ev.year, champ: ev.champ === tag, players };
     players.forEach(p => p.team = team);
     team.power = players.slice().sort((a, b) => b.rating - a.rating).slice(0, 5).reduce((s, p) => s + p.rating, 0) / 5;
     return team;
@@ -270,49 +319,95 @@ const TEAMS = EVENTS.flatMap(ev => {
 TEAMS.sort((a, b) => a.power - b.power);
 console.assert(TEAMS.every(t => t.players.every(p => p.agent && p.team.name)), "agente ou time desconhecido em data.js");
 
+const ROLE_ICON = { // svg 16x16 por função
+  Duelista: '<path d="M9.5 1 3 9h4.2L6 15l7-8.5H8.6z"/>',
+  Iniciador: '<circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="8" r="2"/>',
+  Controlador: '<path d="M4 12a3.5 3.5 0 0 1 .4-7A4.5 4.5 0 0 1 13 6a3 3 0 0 1-.5 6z"/>',
+  Sentinela: '<path d="M8 1 2 3.5v4C2 11 4.6 14 8 15c3.4-1 6-4 6-7.5v-4z"/>',
+};
+const roleIco = r => `<svg class="ri" viewBox="0 0 16 16" aria-hidden="true">${ROLE_ICON[r] || ""}</svg>`;
+const kda = p => p.k == null ? "—" : `${p.k}/${p.d}/${p.a}`;
+const hard = () => mh.mode === "dificil";
+// a TAG fica por baixo; se a logo não carregar, a imagem some e a TAG aparece
+const teamLogo = t => `<span class="logo"><span class="logo-tag">${t.tag}</span>${TEAM_LOGOS[t.tag] ? `<img src="${TEAM_LOGOS[t.tag]}" alt="" onerror="this.remove()">` : ""}</span>`;
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
 let mh; // estado da partida
-function newRun() { mh = { round: 0, rerolls: 3, picks: {}, offer: null, team: null, stage: 0, history: [] }; renderSpin(); }
+function newRun() {
+  let mode = "facil"; try { mode = localStorage.getItem("valdle-mode") || mode; } catch {}
+  mh = { mode, round: 0, rerolls: 3, picks: {}, offer: null, team: null, stage: 0, history: [], lastSlot: null };
+  renderMode();
+}
 const slotFor = p => Object.values(mh.picks).some(x => x.name === p.name) ? null : !mh.picks[p.agent.role] ? p.agent.role : !mh.picks.Flex ? "Flex" : null;
 
-function slotsHtml(picks = mh.picks) {
-  return `<div class="slots">${SLOTS.map(s => { const p = picks[s]; return p
-    ? `<div class="slot full"><span class="role-ico">${s}</span>${img(p.agent.icon)}<b>${p.name}</b><small>${p.team.tag} · ${p.team.event.replace("Champions ", "")}</small></div>`
-    : `<div class="slot"><span class="role-ico">${s}</span><small>vazio</small></div>`; }).join("")}</div>`;
+function renderMode() {
+  const card = (id, title, desc) => `<button class="mode ${mh.mode === id ? "on" : ""}" data-mode="${id}" aria-pressed="${mh.mode === id}">
+    <b>${title}</b><span>${desc}</span></button>`;
+  $("mh").innerHTML = `<div class="center"><h2 class="mh-title">Champions Mayhem</h2>
+    <p class="muted">Monte um time com 1 jogador por função e tente ganhar o mundial.</p></div>
+    <div class="modes">${card("facil", "Fácil", "Mostra evento, troféu, agente, rating e KDA de cada jogador.")}
+    ${card("dificil", "Difícil", "Só o time, o ano e os nomes. O resto é com a sua memória.")}</div>
+    <div class="center"><button id="start">Começar</button></div>`;
+  document.querySelectorAll(".mode").forEach(b => b.onclick = () => { mh.mode = b.dataset.mode; renderMode(); document.querySelector(`[data-mode=${mh.mode}]`).focus(); });
+  $("start").onclick = () => { try { localStorage.setItem("valdle-mode", mh.mode); } catch {} renderSpin(); };
+}
+
+function slotsHtml(picks = mh.picks, reveal = !hard()) {
+  return `<div class="slots">${SLOTS.map(s => { const p = picks[s], pop = s === mh.lastSlot ? " pop" : ""; return p
+    ? `<div class="slot full${pop}"><span class="role-ico">${roleIco(s)}${s}</span>${reveal ? img(p.agent.icon) : ""}<b>${p.name}</b>
+        <small>${p.team.tag} · ${reveal ? p.team.event.replace("Champions ", "") : p.team.year}</small></div>`
+    : `<div class="slot"><span class="role-ico">${roleIco(s)}${s}</span><small>vazio</small></div>`; }).join("")}</div>`;
 }
 function header(title) {
-  return `<div class="mh-top"><div><div class="round">Rodada ${Math.min(mh.round + 1, 5)} / 5</div><h2>${title}</h2></div>
-    <span class="muted">Monte um time com 1 jogador por função</span></div>`;
+  return `<div class="mh-top"><div><div class="round">Rodada ${Math.min(mh.round + 1, 5)} de 5 · ${hard() ? "Difícil" : "Fácil"}</div><h2>${title}</h2></div>
+    <div class="dots" aria-label="${mh.round} de 5 escolhidos">${SLOTS.map((_, i) => `<i class="${i < mh.round ? "on" : ""}"></i>`).join("")}</div></div>`;
 }
 function renderSpin() {
-  $("mh").innerHTML = header("Gire para sortear times") + `<div class="center" style="padding:20px"><button id="spin">Girar</button></div>` + slotsHtml();
+  $("mh").innerHTML = header("Gire para sortear times") + `<div class="center spin-wrap"><button id="spin" class="spin-btn">${spinIco}Girar</button></div>` + slotsHtml();
+  mh.lastSlot = null;
   $("spin").onclick = spin;
 }
+const spinIco = '<svg class="spin-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function spin() {
   const ok = TEAMS.filter(t => t.players.some(slotFor));
   mh.offer = ok.sort(() => Math.random() - .5).slice(0, 3);
   renderOffer();
 }
+function teamCard(t, i) {
+  const players = hard()
+    ? t.players.map(p => `<div class="pl">${p.name}</div>`).join("")
+    : t.players.map(p => `<div class="pl">${roleIco(p.agent.role)}${img(p.agent.icon)}<span class="pn">${p.name}</span><span class="st">${p.rating.toFixed(2)}</span><span class="st kd">${kda(p)}</span></div>`).join("");
+  return `<button class="team" data-i="${i}" style="animation-delay:${i * .12}s">
+    <div class="team-head">${teamLogo(t)}<div><h3>${t.name}${!hard() && t.champ ? ' <span class="trophy" title="Campeão do evento">🏆</span>' : ""}</h3>
+      <div class="ev">${hard() ? t.year : t.event}</div></div></div>
+    ${hard() ? "" : '<div class="pl pl-h"><span></span><span></span><span class="pn"></span><span class="st">Rating</span><span class="st kd">K/D/A</span></div>'}
+    <div class="pls">${players}</div></button>`;
+}
 function renderOffer() {
-  $("mh").innerHTML = header("Escolha um time") + `<div class="teams">${mh.offer.map((t, i) => `
-    <button class="team" data-i="${i}" style="animation-delay:${i * .12}s">
-      <h3><span class="tag">${t.tag}</span>${t.name} ${t.champ ? '<span class="trophy" title="Campeão do evento">🏆</span>' : ""}</h3>
-      <div class="ev">${t.event}</div>
-      ${t.players.map(p => `<div class="pl">${img(p.agent.icon)}${p.name}</div>`).join("")}
-    </button>`).join("")}</div>
-    <div class="center" style="margin-top:14px"><button class="ghost" id="reroll" ${mh.rerolls ? "" : "disabled"}>Sortear de novo (${mh.rerolls} restantes)</button></div>` + slotsHtml();
+  $("mh").innerHTML = header("Escolha um time") + `<div class="teams">${mh.offer.map(teamCard).join("")}</div>
+    <div class="center reroll-wrap"><button class="reroll" id="reroll" ${mh.rerolls ? "" : "disabled"}>${spinIco}${mh.rerolls ? "Sortear de novo" : "Sem sorteios"}</button>
+      <div class="pips" aria-label="${plural(mh.rerolls, "sorteio")} restante${mh.rerolls === 1 ? "" : "s"}">${[0, 1, 2].map(i => `<i class="${i < mh.rerolls ? "on" : ""}"></i>`).join("")}</div></div>` + slotsHtml();
   document.querySelectorAll(".team").forEach(b => b.onclick = () => { mh.team = mh.offer[b.dataset.i]; renderPlayers(); });
-  $("reroll").onclick = () => { mh.rerolls--; spin(); };
+  $("reroll").onclick = e => { mh.rerolls--; e.currentTarget.classList.add("go"); setTimeout(spin, 280); };
 }
 function renderPlayers() {
   const t = mh.team;
-  $("mh").innerHTML = header(`${t.name} — ${t.event}`) + `<div class="players">${t.players.map((p, i) => { const s = slotFor(p); return `
-    <button class="player" data-i="${i}" ${s ? "" : "disabled"}>${img(p.agent.icon)}
-      <span class="nm">${p.name}<br><small class="muted">${p.agent.name} · ${p.agent.role}${s === "Flex" ? " → Flex" : ""}</small></span>
-      <span class="rating">${p.rating.toFixed(2)}</span></button>`; }).join("")}</div>` + slotsHtml();
+  $("mh").innerHTML = header(`${teamLogo(t)} ${t.name} <small class="muted">${hard() ? t.year : t.event}</small>`) + `<div class="players">${t.players.map((p, i) => { const s = slotFor(p); return hard()
+    ? `<button class="player" data-i="${i}"><span class="nm">${p.name}</span><span class="why" aria-live="polite"></span></button>`
+    : `<button class="player" data-i="${i}" ${s ? "" : "disabled"}>${img(p.agent.icon)}
+      <span class="nm">${p.name}<small>${p.agent.name} · ${p.agent.role}${s === "Flex" ? " → Flex" : ""}${s ? "" : " · sem vaga"}</small></span>
+      <span class="kda"><small>K/D/A</small>${kda(p)}</span><span class="rating">${p.rating.toFixed(2)}</span></button>`; }).join("")}</div>`
+    + `<div class="center"><button class="ghost" id="back">Voltar aos times</button></div>` + slotsHtml();
   document.querySelectorAll(".player").forEach(b => b.onclick = () => {
-    const p = t.players[b.dataset.i]; mh.picks[slotFor(p)] = p; mh.round++;
+    const p = t.players[b.dataset.i], s = slotFor(p);
+    if (!s) { // só acontece no difícil: recusa sem gastar a rodada
+      b.querySelector(".why").textContent = `Sem vaga de ${p.agent.role}`;
+      b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); return;
+    }
+    mh.picks[s] = p; mh.lastSlot = s; mh.round++;
     mh.round === 5 ? renderReady() : renderSpin();
   });
+  $("back").onclick = renderOffer;
 }
 function myPower() {
   const ps = Object.values(mh.picks);
@@ -326,13 +421,16 @@ function bracketHtml(lostAt) {
 }
 function renderReady() {
   const { base, chem } = myPower();
-  $("mh").innerHTML = `<div class="center"><div class="round">Champions Mayhem</div><h2 style="font-size:34px;margin:4px 0">Pronto para o torneio</h2>
-    <p class="muted">Rating médio <b class="rating">${base.toFixed(2)}</b>${chem ? ` · química +${chem.toFixed(2)}` : ""}</p></div>
+  $("mh").innerHTML = `<div class="center"><div class="round">Champions Mayhem · ${hard() ? "Difícil" : "Fácil"}</div><h2 class="mh-title">Pronto para o torneio</h2>
+    ${hard() ? '<p class="muted">A força do seu time só aparece no fim.</p>' : `<p class="muted">Rating médio <b class="rating">${base.toFixed(2)}</b>${chem ? ` · química +${chem.toFixed(2)}` : ""}</p>`}</div>
     ${slotsHtml()}<div class="center"><button id="go">Jogar</button></div>`;
+  mh.lastSlot = null;
   $("go").onclick = renderMatch;
 }
-function lineup(ps) {
-  return `<div class="lineup">${ps.map(p => `<div>${img(p.agent.icon)}<b>${p.name}</b><small>${p.team.tag} ${p.team.event.slice(-4)} · ${p.rating.toFixed(2)}</small></div>`).join("")}</div>`;
+function lineup(ps, reveal = !hard()) {
+  return `<div class="lineup">${ps.map(p => reveal
+    ? `<div>${img(p.agent.icon)}<b>${p.name}</b><small>${p.team.tag} ${p.team.year} · ${p.rating.toFixed(2)} · ${kda(p)}</small></div>`
+    : `<div><b>${p.name}</b><small>${p.team.tag} ${p.team.year}</small></div>`).join("")}</div>`;
 }
 function renderMatch() {
   // adversários ficam mais fortes a cada fase (faixas da lista ordenada por força)
@@ -341,7 +439,7 @@ function renderMatch() {
   const oppPlayers = opp.players.slice().sort((a, b) => b.rating - a.rating).slice(0, 5);
   $("mh").innerHTML = `<div class="round center">${STAGES[mh.stage]}</div>${bracketHtml()}
     <div class="vs"><div><h3>Seu time</h3>${lineup(SLOTS.map(s => mh.picks[s]))}</div><div class="big">VS</div>
-    <div><h3><span class="tag">${opp.tag}</span>${opp.name} <small class="muted">${opp.event}</small></h3>${lineup(oppPlayers)}</div></div>
+    <div><h3>${teamLogo(opp)} ${opp.name} <small class="muted">${hard() ? opp.year : opp.event}</small></h3>${lineup(oppPlayers)}</div></div>
     <div class="center" style="margin-top:16px"><button id="play">Iniciar partida</button></div>`;
   $("play").onclick = () => playMatch(opp);
 }
@@ -361,17 +459,19 @@ function playMatch(opp) {
   if (won) mh.stage++;
   if (won && mh.stage < 4) {
     $("mh").innerHTML = `<div class="center result"><div class="round">${STAGES[mh.stage - 1]}</div><h2 style="color:var(--ok)">Vitória ${w}–${l}</h2>
-      <p class="muted">contra ${opp.name} (${opp.event})</p>${mapsHtml}${bracketHtml()}<button id="next">Próxima fase</button></div>`;
+      <p class="muted">contra ${opp.name} (${hard() ? opp.year : opp.event})</p>${mapsHtml}${bracketHtml()}<button id="next">Próxima fase</button></div>`;
     $("next").onclick = renderMatch;
   } else renderEnd(won, mapsHtml);
 }
 function renderEnd(champion, mapsHtml) {
-  const last = mh.history.at(-1);
+  const last = mh.history.at(-1), { base, chem } = myPower();
   $("mh").innerHTML = `<div class="center result"><div class="round">Resultado</div>
     <h2 style="color:${champion ? "var(--gold)" : "var(--red)"}">${champion ? "🏆 Campeões do mundo!" : "Fim da linha"}</h2>
     <p class="muted">${champion ? `Venceu ${last.opp.name} na grande final por ${last.w}–${last.l}` : `Eliminado em ${last.stage} por ${last.opp.name} (${last.l}–${last.w})`}</p>
-    ${mapsHtml}${bracketHtml(champion ? -1 : mh.stage)}</div>${slotsHtml()}
-    <div class="center"><button id="restart">Jogar de novo</button></div>`;
+    ${mapsHtml}${bracketHtml(champion ? -1 : mh.stage)}
+    <p class="muted">Rating médio <b class="rating">${base.toFixed(2)}</b>${chem ? ` · química +${chem.toFixed(2)}` : ""}</p></div>
+    ${slotsHtml(mh.picks, true)}${lineup(SLOTS.map(s => mh.picks[s]), true)}
+    <div class="center" style="margin-top:14px"><button id="restart">Jogar de novo</button></div>`;
   $("restart").onclick = newRun;
 }
 
