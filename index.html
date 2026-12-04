@@ -48,6 +48,25 @@
   @keyframes flip { from { transform:rotateX(90deg); } to { transform:none; } }
   .win { margin-top:20px; padding:20px; border:2px solid var(--ok); text-align:center; display:flex; gap:20px; align-items:center; justify-content:center; flex-wrap:wrap; background:rgba(31,158,94,.12); }
   .win img { height:160px; }
+  .tries { text-align:center; color:var(--muted); font-size:14px; margin:8px 0 0; min-height:1.2em; }
+  .win h2 { margin:0 0 6px; font-size:34px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .row:not(.head):not(.still) { animation:rowIn .35s cubic-bezier(.2,.9,.3,1.2) both; }
+    .cell { animation:flip .5s cubic-bezier(.3,1.4,.5,1) both; }
+    .cell.ok:not(.agent) { animation:flip .5s cubic-bezier(.3,1.4,.5,1) both, glow 1s; } /* atraso vem do style inline do quadradinho */
+    .row.still .cell { animation:none; }
+    input.shake { animation:shake .35s; }
+    .win { animation:winIn .5s cubic-bezier(.2,.9,.3,1.1) both; }
+    .win img { animation:portrait .7s .1s cubic-bezier(.2,.9,.3,1) both; }
+    .win h2 { animation:titleIn .45s .25s cubic-bezier(.3,1.5,.5,1) both; }
+  }
+  @keyframes rowIn { from { opacity:0; transform:translateY(-14px); } }
+  @keyframes glow { 50% { box-shadow:0 0 18px 2px rgba(31,158,94,.8); } }
+  @keyframes shake { 20%,60% { transform:translateX(-7px); } 40%,80% { transform:translateX(7px); } }
+  @keyframes winIn { from { opacity:0; transform:scale(.96); } }
+  @keyframes portrait { from { opacity:0; transform:translateX(-40px); } }
+  @keyframes titleIn { from { opacity:0; transform:scale(1.4); } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
   /* Mayhem */
   .mh-top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
   .mh-top h2 { margin:0; font-size:26px; }
@@ -110,6 +129,7 @@
     <input id="q" placeholder="Digite o nome de um agente..." autocomplete="off" aria-label="Nome do agente">
     <ul id="list"></ul>
   </div>
+  <p id="tries" class="tries" aria-live="polite"></p>
   <div class="legend">
     <span><i style="background:var(--ok)"></i>Correto</span>
     <span><i style="background:var(--part)"></i>Mesmo continente</span>
@@ -159,6 +179,7 @@ const AGENTS = [
   ["Tejo","Masculino","Iniciador","Humano","Colômbia","América",2025],
   ["Waylay","Feminino","Duelista","Radiante","Tailândia","Ásia",2025],
   ["Veto","Masculino","Sentinela","Radiante","Senegal","África",2025],
+  ["Hush","Feminino","Duelista","Radiante","China","Ásia",2026], // espécie suposta (telecinese), não confirmada
 ].map(([name,gender,role,species,country,continent,year]) => ({name,gender,role,species,country,continent,year,icon:"",portrait:""}));
 const agentBy = n => AGENTS.find(a => a.name.toLowerCase().replace("/", "") === n.toLowerCase().replace("/", ""));
 const $ = id => document.getElementById(id);
@@ -180,6 +201,8 @@ let answer = AGENTS[seed % AGENTS.length], guessed = [], daily = true;
 const KEY = "valdle-" + today;
 const q = $("q"), list = $("list");
 
+const FLIP_STEP = 0.25, FLIP_DUR = 0.5; // s: atraso entre quadradinhos e duração do giro
+const revealDelay = animate => animate ? (5 * FLIP_STEP + FLIP_DUR) * 1000 : 0;
 function cell(cls, text) { const d = document.createElement("div"); d.className = "cell " + cls; d.textContent = text; return d; }
 function addRow(a, animate) {
   const row = document.createElement("div"); row.className = "row";
@@ -189,20 +212,25 @@ function addRow(a, animate) {
   const country = a.country === answer.country ? "ok" : a.continent === answer.continent && a.continent !== "Desconhecido" ? "part" : "bad";
   const arrow = a.year === answer.year ? "" : a.year < answer.year ? " ↑" : " ↓";
   [cell(cmp("gender"), a.gender), cell(cmp("role"), a.role), cell(cmp("species"), a.species), cell(country, a.country), cell(cmp("year"), a.year + arrow)]
-    .forEach((c, i) => { c.style.animationDelay = animate ? (i + 1) * 0.25 + "s" : "0s"; row.append(c); });
+    .forEach((c, i) => { c.style.animationDelay = animate ? (i + 1) * FLIP_STEP + "s" : "0s"; row.append(c); });
+  if (!animate) row.classList.add("still");
   $("guesses").prepend(row);
 }
+function countGuesses() { $("tries").textContent = guessed.length ? `${guessed.length} tentativa${guessed.length > 1 ? "s" : ""}` : ""; }
 function guess(a, animate = true) {
-  guessed.push(a.name); addRow(a, animate);
+  if (q.disabled && animate) return; // chute certo já feito: ignora Enter durante o giro
+  guessed.push(a.name); addRow(a, animate); countGuesses();
   q.value = ""; list.innerHTML = "";
   if (daily) try { localStorage.setItem(KEY, JSON.stringify(guessed)); } catch {}
-  if (a !== answer) return;
+  if (a !== answer) { if (animate) { q.classList.remove("shake"); void q.offsetWidth; q.classList.add("shake"); } return; }
   q.disabled = true;
-  $("win").innerHTML = `<div class="win">${img(answer.portrait)}<div><h2>GG! Era ${answer.name}</h2><p>Você acertou em ${guessed.length} tentativa(s).</p><button id="again">Jogar de novo</button></div></div>`;
-  $("again").onclick = () => {
-    daily = false; guessed = []; $("guesses").innerHTML = ""; $("win").innerHTML = "";
-    answer = pick(AGENTS); q.disabled = false; q.focus();
-  };
+  setTimeout(() => {
+    $("win").innerHTML = `<div class="win">${img(answer.portrait)}<div><h2>GG! Era ${answer.name}</h2><p>Você acertou em ${guessed.length} tentativa${guessed.length > 1 ? "s" : ""}.</p><button id="again">Jogar de novo</button></div></div>`;
+    $("again").onclick = () => {
+      daily = false; guessed = []; $("guesses").innerHTML = ""; $("win").innerHTML = ""; countGuesses();
+      answer = pick(AGENTS); q.disabled = false; q.focus();
+    };
+  }, revealDelay(animate));
 }
 let sel = 0;
 q.addEventListener("input", () => {
