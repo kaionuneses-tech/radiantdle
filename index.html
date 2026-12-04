@@ -18,6 +18,19 @@
   h1, h2, h3, .tab, button, .head div, .stage { font-family:Anton, Impact, sans-serif; letter-spacing:1.5px; text-transform:uppercase; font-weight:400; }
   h1 { margin:0; font-size:clamp(48px, 10vw, 84px); line-height:1; text-shadow:0 4px 30px rgba(255,70,85,.45); }
   h1 span { color:var(--red); }
+  h1 { position:relative; } h1 i { font-style:normal; display:inline-block; }
+  h1::after { content:""; position:absolute; left:0; right:0; bottom:-6px; height:4px; background:var(--red); transform-origin:left; }
+  :focus-visible { outline:2px solid var(--teal); outline-offset:3px; }
+  @media (prefers-reduced-motion: no-preference) {
+    h1 i { animation:drop .55s calc(var(--i) * 70ms) cubic-bezier(.2,1.5,.4,1) both; }
+    h1::after { animation:sweep .5s .5s cubic-bezier(.6,0,.2,1) both; }
+    .sub { animation:rise .4s .75s both; } .tabs { animation:rise .4s .85s both; } .panel:not(.hidden) { animation:rise .45s .95s both; }
+    .panel.swap { animation:swapIn .35s cubic-bezier(.2,.9,.3,1) both; }
+  }
+  @keyframes drop { from { opacity:0; transform:translateY(-60px) rotate(-8deg); } }
+  @keyframes sweep { from { transform:scaleX(0); } }
+  @keyframes rise { from { opacity:0; transform:translateY(12px); } }
+  @keyframes swapIn { from { opacity:0; transform:translateX(30px); } }
   .sub { color:var(--muted); margin:6px 0 18px; text-align:center; }
   .tabs { display:flex; gap:8px; margin-bottom:22px; flex-wrap:wrap; justify-content:center; }
   .tab { padding:10px 20px; background:var(--panel); border:1px solid var(--line); color:var(--text); cursor:pointer; font-size:16px; clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%); }
@@ -189,7 +202,7 @@
 </head>
 <body>
 <div id="bg"></div>
-<h1>Val<span>dle</span></h1>
+<h1 aria-label="Valdle"><i style="--i:0">V</i><i style="--i:1">a</i><i style="--i:2">l</i><span><i style="--i:3">d</i><i style="--i:4">l</i><i style="--i:5">e</i></span></h1>
 <p class="sub">O jogo diário de adivinhação de VALORANT</p>
 <div class="tabs">
   <button class="tab on" data-tab="classic">Clássico</button>
@@ -264,6 +277,7 @@ document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
   $("classic").classList.toggle("hidden", t.dataset.tab !== "classic");
   $("mayhem").classList.toggle("hidden", t.dataset.tab !== "mayhem");
+  const shown = $(t.dataset.tab); shown.classList.remove("swap"); void shown.offsetWidth; shown.classList.add("swap");
   try { localStorage.setItem("valdle-tab", t.dataset.tab); } catch {}
 });
 
