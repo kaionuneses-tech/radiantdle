@@ -155,6 +155,30 @@
   .map { padding:8px 14px; font-weight:700; background:rgba(0,0,0,.35); border-left:4px solid var(--bad); }
   .map.w { border-color:var(--ok); }
   .result h2 { font-size:clamp(30px,6vw,52px); margin:8px 0; }
+  /* transmissão da série */
+  .cast-top { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; }
+  .cast-teams { margin:4px 0 0; font-size:26px; display:flex; align-items:center; gap:8px; } .cast-teams small { color:var(--muted); font-size:16px; }
+  .score { font-family:Anton, sans-serif; font-size:64px; line-height:1; display:flex; gap:14px; align-items:center; }
+  .score b { font-weight:400; color:var(--teal); display:inline-block; min-width:.6em; text-align:center; } .score b + span + b { color:var(--red); } .score span { color:var(--muted); font-size:40px; }
+  .score b.bump { animation:bump .45s cubic-bezier(.3,1.8,.5,1); }
+  @keyframes bump { 40% { transform:scale(1.5); } }
+  .strip { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:6px; margin:16px 0; }
+  .mapbox { padding:10px 8px; text-align:center; background:rgba(0,0,0,.35); border:1px solid var(--line); border-bottom-width:3px; transition:border-color .3s, background .3s; }
+  .mapbox small { display:block; color:var(--muted); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mapbox span { font-family:Anton, sans-serif; font-size:20px; letter-spacing:1px; }
+  .mapbox.now { border-color:var(--teal); animation:pulse 1s infinite; }
+  .mapbox.w { border-color:var(--ok); background:rgba(31,158,94,.15); animation:none; } .mapbox.l { border-color:var(--red); background:rgba(255,70,85,.12); animation:none; }
+  @keyframes pulse { 50% { box-shadow:0 0 14px rgba(23,211,196,.6); } }
+  .feed { display:grid; gap:10px; min-height:220px; align-content:start; margin-bottom:14px; }
+  .grp { display:grid; gap:6px; } .grp + .grp { opacity:.45; transition:opacity .4s; }
+  .line { padding:12px 16px; font-weight:600; border:1px solid; animation:lineIn .4s cubic-bezier(.2,.9,.3,1.2) both; }
+  .line.good { border-color:rgba(31,158,94,.6); background:linear-gradient(90deg, rgba(31,158,94,.28), rgba(31,158,94,.05)); }
+  .line.bad { border-color:rgba(255,70,85,.55); background:linear-gradient(90deg, rgba(255,70,85,.25), rgba(255,70,85,.04)); }
+  .feed-map { font-family:Anton, sans-serif; color:var(--muted); letter-spacing:1.5px; font-size:13px; padding-top:6px; animation:lineIn .3s both; }
+  @keyframes lineIn { from { opacity:0; transform:translateX(-24px); } }
+  .series-won { padding:30px 10px; background:radial-gradient(circle at 50% 35%, rgba(242,201,76,.18), transparent 60%); }
+  .series-won h2 { color:var(--gold); animation:titleIn .5s cubic-bezier(.3,1.5,.5,1) both; }
+  .big-score { font-family:Anton, sans-serif; font-size:44px; color:var(--text); }
   @media (max-width:640px) {
     .slots { grid-template-columns:repeat(3,1fr); }
     .modes { grid-template-columns:1fr; }
@@ -441,34 +465,78 @@ function renderMatch() {
     <div class="vs"><div><h3>Seu time</h3>${lineup(SLOTS.map(s => mh.picks[s]))}</div><div class="big">VS</div>
     <div><h3>${teamLogo(opp)} ${opp.name} <small class="muted">${hard() ? opp.year : opp.event}</small></h3>${lineup(oppPlayers)}</div></div>
     <div class="center" style="margin-top:16px"><button id="play">Iniciar partida</button></div>`;
-  $("play").onclick = () => playMatch(opp);
+  $("play").onclick = () => renderSeries(opp, simulateSeries(opp, oppPlayers));
 }
-function playMatch(opp) {
-  const { base, chem } = myPower();
+let MAPS = ["Ascent", "Bind", "Haven", "Split", "Lotus", "Sunset", "Icebox"]; // trocado pela lista da API quando ela responde
+const LINES = { // {me} = jogador seu, {opp} = jogador adversário, {map}, {site}
+  good: ["{me} abre o bomb {site} sozinho", "{me} fecha um clutch 1v2 no {site}", "{me} acerta um ace e vira o half",
+         "{me} pega o first kill e o time converte", "Retake limpo no {site}, puxado por {me}", "{me} segura o flanco e trava o round"],
+  bad:  ["{opp} segura o retake no {site}", "{opp} abre o round com um first kill", "{opp} faz um 1v3 no {site}",
+         "{opp} lê a jogada e pune a rotação", "{opp} ganha o duelo no meio e o time domina", "{opp} acerta um ace na {map}"],
+};
+function simulateSeries(opp, oppPlayers) {
+  const { base, chem } = myPower(), mine = SLOTS.map(s => mh.picks[s]);
   const p = 1 / (1 + Math.exp(-(base + chem - opp.power) * 14));
   const need = mh.stage === 3 ? 3 : 2; // final é MD5
+  const pool = MAPS.slice().sort(() => Math.random() - .5);
+  const line = (good, map) => pick(LINES[good ? "good" : "bad"]).replace("{me}", pick(mine).name).replace("{opp}", pick(oppPlayers).name)
+    .replace("{map}", map).replace("{site}", pick(map === "Haven" || map === "Lotus" ? ["A", "B", "C"] : ["A", "B"]));
   const maps = []; let w = 0, l = 0;
   while (w < need && l < need) {
     const won = Math.random() < p; won ? w++ : l++;
-    const lose = Math.floor(Math.random() * 10) + 2, ot = Math.random() < .12;
-    maps.push({ won, score: ot ? (won ? `14–12` : `12–14`) : (won ? `13–${lose}` : `${lose}–13`) });
+    const lose = Math.floor(Math.random() * 10) + 2, ot = Math.random() < .12, name = pool[maps.length % pool.length];
+    // narração acompanha o resultado já sorteado: maioria das frases a favor de quem venceu o mapa
+    const lines = [won, !won, won].slice(0, 2 + (Math.random() < .5)).sort(() => Math.random() - .5).map(g => ({ good: g, text: line(g, name) }));
+    maps.push({ name, won, score: ot ? (won ? "14–12" : "12–14") : (won ? `13–${lose}` : `${lose}–13`), lines });
   }
-  const won = w > l;
-  mh.history.push({ stage: STAGES[mh.stage], opp, w, l });
-  const mapsHtml = `<div class="maps">${maps.map((m, i) => `<div class="map ${m.won ? "w" : ""}">Mapa ${i + 1}: ${m.score}</div>`).join("")}</div>`;
-  if (won) mh.stage++;
-  if (won && mh.stage < 4) {
-    $("mh").innerHTML = `<div class="center result"><div class="round">${STAGES[mh.stage - 1]}</div><h2 style="color:var(--ok)">Vitória ${w}–${l}</h2>
-      <p class="muted">contra ${opp.name} (${hard() ? opp.year : opp.event})</p>${mapsHtml}${bracketHtml()}<button id="next">Próxima fase</button></div>`;
-    $("next").onclick = renderMatch;
-  } else renderEnd(won, mapsHtml);
+  return { maps, w, l, need };
 }
-function renderEnd(champion, mapsHtml) {
+const mapsHtml = maps => `<div class="maps">${maps.map(m => `<div class="map ${m.won ? "w" : ""}">${m.name}: ${m.score}</div>`).join("")}</div>`;
+function renderSeries(opp, s) {
+  const total = s.need * 2 - 1, timers = [];
+  let shown = 0, w = 0, l = 0, done = false;
+  $("mh").innerHTML = `<div class="cast">
+    <div class="cast-top"><div><div class="round">${STAGES[mh.stage]} · MD${total}</div>
+      <h2 class="cast-teams">Seu time <small>vs</small> ${teamLogo(opp)} ${opp.tag}</h2></div>
+      <div class="score" aria-live="polite"><b id="sw">0</b><span>–</span><b id="sl">0</b></div></div>
+    <div class="strip">${Array.from({ length: total }, (_, i) => `<div class="mapbox" id="mb${i}"><small>M${i + 1}</small><span>—</span></div>`).join("")}</div>
+    <div class="feed" id="feed" aria-live="polite"></div>
+    <div class="center"><button class="ghost" id="skip">Pular</button></div></div>`;
+  const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+  const showMap = (i, instant) => {
+    const m = s.maps[i], box = $("mb" + i);
+    box.className = "mapbox " + (m.won ? "w" : "l"); box.innerHTML = `<small>M${i + 1} · ${m.name}</small><span>${m.score}</span>`;
+    m.won ? w++ : l++; $("sw").textContent = w; $("sl").textContent = l;
+    if (!instant) { const sc = $(m.won ? "sw" : "sl"); sc.classList.remove("bump"); void sc.offsetWidth; sc.classList.add("bump"); }
+  };
+  const end = () => { if (done) return; done = true; timers.forEach(clearTimeout); finishSeries(opp, s); };
+  let t = 300;
+  s.maps.forEach((m, i) => {
+    // cada mapa é um grupo no topo do feed; as frases entram em ordem dentro dele
+    later(t, () => { $("mb" + i).classList.add("now"); $("feed").insertAdjacentHTML("afterbegin", `<div class="grp" id="g${i}"><div class="feed-map">${m.name}</div></div>`); });
+    m.lines.forEach(ln => { t += 750; later(t, () => $("g" + i).insertAdjacentHTML("beforeend", `<div class="line ${ln.good ? "good" : "bad"}">${ln.text}</div>`)); });
+    t += 650; later(t, () => { showMap(i); shown = i + 1; });
+    t += 500;
+  });
+  later(t + 400, end);
+  $("skip").onclick = () => { timers.forEach(clearTimeout); for (let i = shown; i < s.maps.length; i++) showMap(i, true); end(); };
+}
+function finishSeries(opp, s) {
+  const won = s.w > s.l;
+  mh.history.push({ stage: STAGES[mh.stage], opp, w: s.w, l: s.l });
+  if (won) mh.stage++;
+  if (!won || mh.stage === 4) return renderEnd(won, mapsHtml(s.maps));
+  $("mh").innerHTML = `<div class="center result series-won"><div class="round">${STAGES[mh.stage - 1]}</div>
+    <h2>Série vencida!</h2><div class="big-score">${s.w} – ${s.l}</div>
+    <p class="muted">contra ${opp.name} (${hard() ? opp.year : opp.event})</p>${mapsHtml(s.maps)}${bracketHtml()}<button id="next">Próxima fase</button></div>`;
+  $("next").onclick = renderMatch;
+}
+function renderEnd(champion, mapsList) {
   const last = mh.history.at(-1), { base, chem } = myPower();
   $("mh").innerHTML = `<div class="center result"><div class="round">Resultado</div>
     <h2 style="color:${champion ? "var(--gold)" : "var(--red)"}">${champion ? "🏆 Campeões do mundo!" : "Fim da linha"}</h2>
     <p class="muted">${champion ? `Venceu ${last.opp.name} na grande final por ${last.w}–${last.l}` : `Eliminado em ${last.stage} por ${last.opp.name} (${last.l}–${last.w})`}</p>
-    ${mapsHtml}${bracketHtml(champion ? -1 : mh.stage)}
+    ${mapsList}${bracketHtml(champion ? -1 : mh.stage)}
     <p class="muted">Rating médio <b class="rating">${base.toFixed(2)}</b>${chem ? ` · química +${chem.toFixed(2)}` : ""}</p></div>
     ${slotsHtml(mh.picks, true)}${lineup(SLOTS.map(s => mh.picks[s]), true)}
     <div class="center" style="margin-top:14px"><button id="restart">Jogar de novo</button></div>`;
@@ -482,7 +550,9 @@ Promise.allSettled([
     const a = agentBy(d.displayName); if (a) { a.icon = d.displayIconSmall || d.displayIcon; a.portrait = d.fullPortrait || ""; }
   })),
   api("maps").then(maps => {
-    const m = pick(maps.filter(m => m.splash && m.tacticalDescription));
+    const playable = maps.filter(m => m.splash && m.tacticalDescription);
+    if (playable.length) MAPS = playable.map(m => m.displayName);
+    const m = pick(playable);
     const bg = $("bg"); const im = new Image();
     im.onload = () => { bg.style.backgroundImage = `url(${m.splash})`; bg.classList.add("on"); };
     im.src = m.splash;
