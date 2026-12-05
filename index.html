@@ -195,6 +195,15 @@
   .feed-map { font-family:Anton, sans-serif; color:var(--muted); letter-spacing:1.5px; font-size:13px; padding-top:6px; animation:lineIn .3s both; }
   @keyframes lineIn { from { opacity:0; transform:translateX(-24px); } }
   .series-won { padding:30px 10px; background:radial-gradient(circle at 50% 35%, rgba(242,201,76,.18), transparent 60%); }
+  /* MVP da final: carta dourada que entra depois do título */
+  .mvp { position:relative; display:flex; align-items:center; gap:16px; max-width:440px; margin:18px auto; padding:14px 18px 14px 0; text-align:left; overflow:hidden;
+         background:linear-gradient(110deg, rgba(242,201,76,.22), rgba(18,29,39,.9) 55%); border:1px solid var(--gold); box-shadow:0 0 28px rgba(242,201,76,.25);
+         clip-path:polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px)); animation:pop .5s .5s cubic-bezier(.3,1.5,.5,1) both; }
+  .mvp-art { width:110px; height:110px; object-fit:cover; object-position:50% 12%; flex:none; margin-bottom:-14px; align-self:flex-end; }
+  .mvp-art.ico { width:72px; height:72px; margin:0 0 0 18px; align-self:center; }
+  .mvp small { color:var(--gold); font-family:Anton, sans-serif; letter-spacing:2px; font-size:14px; }
+  .mvp b { display:block; font-family:Anton, sans-serif; font-size:34px; letter-spacing:1px; font-weight:400; line-height:1.1; }
+  .mvp span { display:block; color:var(--muted); font-size:14px; }
   .series-won h2 { color:var(--gold); animation:titleIn .5s cubic-bezier(.3,1.5,.5,1) both; }
   .big-score { font-family:Anton, sans-serif; font-size:44px; color:var(--text); }
   @media (max-width:640px) {
@@ -500,8 +509,9 @@ function simulateSeries(opp, oppPlayers) {
   const p = 1 / (1 + Math.exp(-(base + chem - opp.power) * 14));
   const need = mh.stage === 3 ? 3 : 2; // final é MD5
   const pool = MAPS.slice().sort(() => Math.random() - .5);
-  const line = (good, map) => pick(LINES[good ? "good" : "bad"]).replace("{me}", pick(mine).name).replace("{opp}", pick(oppPlayers).name)
-    .replace("{map}", map).replace("{site}", pick(map === "Haven" || map === "Lotus" ? ["A", "B", "C"] : ["A", "B"]));
+  const plays = new Map(mine.map(p => [p, 0]));
+  const line = (good, map) => { const me = pick(mine); if (good) plays.set(me, plays.get(me) + 1); return pick(LINES[good ? "good" : "bad"]).replace("{me}", me.name).replace("{opp}", pick(oppPlayers).name)
+    .replace("{map}", map).replace("{site}", pick(map === "Haven" || map === "Lotus" ? ["A", "B", "C"] : ["A", "B"])); };
   const maps = []; let w = 0, l = 0;
   while (w < need && l < need) {
     const won = Math.random() < p; won ? w++ : l++;
@@ -510,7 +520,9 @@ function simulateSeries(opp, oppPlayers) {
     const lines = [won, !won, won].slice(0, 2 + (Math.random() < .5)).sort(() => Math.random() - .5).map(g => ({ good: g, text: line(g, name) }));
     maps.push({ name, won, score: ot ? (won ? "14–12" : "12–14") : (won ? `13–${lose}` : `${lose}–13`), lines });
   }
-  return { maps, w, l, need };
+  // MVP: quem mais apareceu nas jogadas decisivas; empate vai para o maior rating
+  const [mvp, mvpPlays] = [...plays].sort((a, b) => b[1] - a[1] || b[0].rating - a[0].rating)[0];
+  return { maps, w, l, need, mvp, mvpPlays };
 }
 const mapsHtml = maps => `<div class="maps">${maps.map(m => `<div class="map ${m.won ? "w" : ""}">${m.name}: ${m.score}</div>`).join("")}</div>`;
 function renderSeries(opp, s) {
@@ -546,17 +558,21 @@ function finishSeries(opp, s) {
   const won = s.w > s.l;
   mh.history.push({ stage: STAGES[mh.stage], opp, w: s.w, l: s.l });
   if (won) mh.stage++;
-  if (!won || mh.stage === 4) return renderEnd(won, mapsHtml(s.maps));
+  if (!won || mh.stage === 4) return renderEnd(won, mapsHtml(s.maps), s);
   $("mh").innerHTML = `<div class="center result series-won"><div class="round">${STAGES[mh.stage - 1]}</div>
     <h2>Série vencida!</h2><div class="big-score">${s.w} – ${s.l}</div>
     <p class="muted">contra ${opp.name} (${hard() ? opp.year : opp.event})</p>${mapsHtml(s.maps)}${bracketHtml()}<button id="next">Próxima fase</button></div>`;
   $("next").onclick = renderMatch;
 }
-function renderEnd(champion, mapsList) {
+const mvpHtml = s => { const p = s.mvp, a = p.agent; return `<div class="mvp">${a.portrait ? `<img class="mvp-art" src="${a.portrait}" alt="">` : a.icon ? `<img class="mvp-art ico" src="${a.icon}" alt="">` : ""}
+  <div><small>★ MVP da final</small><b>${p.name}</b><span>${p.team.tag} ${p.team.year} · ${a.name} (${a.role})</span>
+  ${s.mvpPlays ? `<span>${s.mvpPlays} jogada${s.mvpPlays > 1 ? "s decisivas" : " decisiva"} na final</span>` : ""}</div></div>`; };
+function renderEnd(champion, mapsList, s) {
   const last = mh.history.at(-1), { base, chem } = myPower();
   $("mh").innerHTML = `<div class="center result"><div class="round">Resultado</div>
     <h2 style="color:${champion ? "var(--gold)" : "var(--red)"}">${champion ? "🏆 Campeões do mundo!" : "Fim da linha"}</h2>
     <p class="muted">${champion ? `Venceu ${last.opp.name} na grande final por ${last.w}–${last.l}` : `Eliminado em ${last.stage} por ${last.opp.name} (${last.l}–${last.w})`}</p>
+    ${champion ? mvpHtml(s) : ""}
     ${mapsList}${bracketHtml(champion ? -1 : mh.stage)}
     <p class="muted">Rating médio <b class="rating">${base.toFixed(2)}</b>${chem ? ` · química +${chem.toFixed(2)}` : ""}</p></div>
     ${slotsHtml(mh.picks, true)}${lineup(SLOTS.map(s => mh.picks[s]), true)}
