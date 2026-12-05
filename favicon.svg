@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- quadrado de canto cortado (mesmo recorte dos botões do site) com um V -->
+  <path d="M10 0h54v54L54 64H0V10z" fill="#ff4655"/>
+  <path d="M12 14h11l9 22 9-22h11L36 50h-8z" fill="#ece8e1"/>
+</svg>
