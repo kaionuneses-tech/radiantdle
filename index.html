@@ -81,6 +81,19 @@
   @keyframes portrait { from { opacity:0; transform:translateX(-40px); } }
   @keyframes titleIn { from { opacity:0; transform:scale(1.4); } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+  /* Fala e Skin: desafios diários */
+  .quote-box { max-width:520px; margin:0 auto 18px; padding:18px 22px; text-align:center; background:rgba(0,0,0,.4); border:1px solid var(--line); border-left:4px solid var(--red); }
+  .quote-box small { color:var(--muted); letter-spacing:2px; font-weight:700; font-size:12px; }
+  .quote { font-family:Barlow, sans-serif; font-size:clamp(24px,5vw,34px); font-weight:700; line-height:1.25; margin:8px 0 0; animation:titleIn .5s cubic-bezier(.3,1.5,.5,1) both; }
+  .zoom { position:relative; max-width:560px; aspect-ratio:16/7; margin:0 auto 18px; overflow:hidden; background:radial-gradient(circle, #24384a, #0f1923 75%); border:1px solid var(--line); }
+  .zoom img { position:absolute; inset:8%; width:84%; height:84%; object-fit:contain; transform:scale(var(--z,3.5)); transform-origin:var(--ox,50%) var(--oy,50%); transition:transform .7s cubic-bezier(.2,.9,.3,1); }
+  .step { text-align:center; color:var(--teal); font-weight:700; letter-spacing:1px; margin:0 0 10px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:16px; }
+  .chip { display:flex; align-items:center; gap:8px; padding:6px 12px; font-weight:700; animation:rowIn .35s cubic-bezier(.2,.9,.3,1.2) both; }
+  .chip img { height:32px; width:auto; max-width:96px; object-fit:contain; }
+  .chip.still { animation:none; }
+  .hint { text-align:center; color:var(--gold); font-weight:700; min-height:1.2em; margin:10px 0 0; }
+  .next-day { color:var(--muted); font-size:14px; }
   /* Mayhem */
   .mh-top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
   .mh-top h2 { margin:0; font-size:26px; }
@@ -151,6 +164,9 @@
   .player { display:flex; align-items:center; gap:14px; padding:12px 16px; border:1px solid var(--line); border-left:4px solid var(--line); background:rgba(0,0,0,.3); cursor:pointer; text-align:left; width:100%; color:var(--text); font-family:Barlow, sans-serif; text-transform:none; letter-spacing:0; font-size:16px; clip-path:none; animation:rowIn .35s both; }
   .player:nth-child(2) { animation-delay:.05s; } .player:nth-child(3) { animation-delay:.1s; } .player:nth-child(4) { animation-delay:.15s; } .player:nth-child(5) { animation-delay:.2s; } .player:nth-child(n+6) { animation-delay:.25s; }
   .player img { width:52px; height:52px; }
+  .player { padding-left:0; overflow:hidden; }
+  .player .ph { width:96px; align-self:stretch; margin:-12px 0; flex:none; background:radial-gradient(circle at 50% 40%, #1f3344, #0c141c 75%); border-right:1px solid var(--line); position:relative; }
+  .player .ph img { position:absolute; left:0; bottom:0; width:100%; height:100%; object-fit:cover; object-position:50% 15%; }
   .player .nm { font-family:Anton, sans-serif; font-size:24px; letter-spacing:1px; flex:1; display:flex; flex-direction:column; }
   .player .nm small { font-family:Barlow, sans-serif; font-size:13px; letter-spacing:0; color:var(--muted); }
   .player .kda { display:flex; flex-direction:column; align-items:flex-end; font-weight:700; font-variant-numeric:tabular-nums; }
@@ -220,6 +236,8 @@
 <p class="sub">O jogo diário de adivinhação de VALORANT</p>
 <div class="tabs">
   <button class="tab on" data-tab="classic">Clássico</button>
+  <button class="tab" data-tab="fala">Fala</button>
+  <button class="tab" data-tab="skin">Skin</button>
   <button class="tab" data-tab="mayhem">Champions Mayhem</button>
 </div>
 
@@ -241,6 +259,23 @@
     <div id="guesses"></div>
   </div>
   <div id="win"></div>
+</section>
+
+<section id="fala" class="panel hidden">
+  <div class="quote-box"><small>QUAL AGENTE DIZ</small><p class="quote" id="quote"></p></div>
+  <div class="search"><input id="fq" placeholder="Digite o nome de um agente..." autocomplete="off" aria-label="Nome do agente"><ul id="flist"></ul></div>
+  <p id="fhint" class="hint" aria-live="polite"></p>
+  <div class="chips" id="fguesses"></div>
+  <div id="fwin"></div>
+</section>
+
+<section id="skin" class="panel hidden">
+  <h2 class="center" style="margin:0 0 12px">De qual arma e skin é essa imagem?</h2>
+  <div class="zoom" id="zoom"><img id="skinimg" alt="Parte da skin de hoje"></div>
+  <p class="step" id="sstep">Carregando skins...</p>
+  <div class="search"><input id="sq" placeholder="Digite o nome da arma..." autocomplete="off" aria-label="Arma ou skin" disabled><ul id="slist"></ul></div>
+  <div class="chips" id="sguesses"></div>
+  <div id="swin"></div>
 </section>
 
 <section id="mayhem" class="panel hidden">
@@ -289,8 +324,7 @@ const img = src => src ? `<img src="${src}" alt="">` : "";
 // ---------- Abas ----------
 document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
-  $("classic").classList.toggle("hidden", t.dataset.tab !== "classic");
-  $("mayhem").classList.toggle("hidden", t.dataset.tab !== "mayhem");
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("hidden", p.id !== t.dataset.tab));
   const shown = $(t.dataset.tab); shown.classList.remove("swap"); void shown.offsetWidth; shown.classList.add("swap");
   try { localStorage.setItem("valdle-tab", t.dataset.tab); } catch {}
 });
@@ -371,6 +405,10 @@ const TEAMS = EVENTS.flatMap(ev => {
 TEAMS.sort((a, b) => a.power - b.power);
 console.assert(TEAMS.every(t => t.players.every(p => p.agent && p.team.name)), "agente ou time desconhecido em data.js");
 
+const RUNNERS_UP = { "Champions 2021": "GMB", "Champions 2022": "OPTC", "Champions 2023": "PRX", "Champions 2024": "TH", "Champions 2025": "FNC" };
+const FINALISTS = TEAMS.filter(t => t.champ || RUNNERS_UP[t.event] === t.tag);
+const FINAL_PRESSURE = 0.03; // bônus de força do adversário na grande final
+console.assert(FINALISTS.length >= 10, "finalistas faltando");
 const ROLE_ICON = { // svg 16x16 por função
   Duelista: '<path d="M9.5 1 3 9h4.2L6 15l7-8.5H8.6z"/>',
   Iniciador: '<circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="8" r="2"/>',
@@ -384,6 +422,8 @@ const hard = () => mh.mode === "dificil";
 const teamLogo = t => `<span class="logo"><span class="logo-tag">${t.tag}</span>${TEAM_LOGOS[t.tag] ? `<img src="${TEAM_LOGOS[t.tag]}" alt="" onerror="this.remove()">` : ""}</span>`;
 // no difícil a ordem dos jogadores não pode entregar o rating (data.js vem ordenado por rating)
 const inOrder = ps => hard() ? ps.slice().sort((a, b) => a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1) : ps;
+// foto do vlr.gg; sem foto (ou se não carregar) fica a silhueta escura do quadro
+const photo = p => { const u = typeof PLAYER_PHOTOS !== "undefined" && PLAYER_PHOTOS[p.name.toLowerCase()]; return `<span class="ph">${u ? `<img src="${u}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>`; };
 const picked = p => Object.values(mh.picks).some(x => x.name === p.name);
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
@@ -400,8 +440,8 @@ function renderMode() {
     <b>${title}</b><span>${desc}</span></button>`;
   $("mh").innerHTML = `<div class="center"><h2 class="mh-title">Champions Mayhem</h2>
     <p class="muted">Monte um time com 1 jogador por função e tente ganhar o mundial.</p></div>
-    <div class="modes">${card("facil", "Fácil", "Mostra evento, troféu, agente, rating e KDA de cada jogador.")}
-    ${card("dificil", "Difícil", "Só o time, o ano, os nomes e as funções. O resto é com a sua memória.")}</div>
+    <div class="modes">${card("facil", "Master", "Mostra evento, troféu, agente, rating e KDA de cada jogador.")}
+    ${card("dificil", "Champions", "Só o time, o ano, os nomes e as funções. O resto é com a sua memória.")}</div>
     <div class="center"><button id="start">Começar</button></div>`;
   document.querySelectorAll(".mode").forEach(b => b.onclick = () => { mh.mode = b.dataset.mode; renderMode(); document.querySelector(`[data-mode=${mh.mode}]`).focus(); });
   $("start").onclick = () => { try { localStorage.setItem("valdle-mode", mh.mode); } catch {} renderSpin(); };
@@ -414,7 +454,7 @@ function slotsHtml(picks = mh.picks, reveal = !hard()) {
     : `<div class="slot"><span class="role-ico">${roleIco(s)}${s}</span><small>vazio</small></div>`; }).join("")}</div>`;
 }
 function header(title) {
-  return `<div class="mh-top"><div><div class="round">Rodada ${Math.min(mh.round + 1, 5)} de 5 · ${hard() ? "Difícil" : "Fácil"}</div><h2>${title}</h2></div>
+  return `<div class="mh-top"><div><div class="round">Rodada ${Math.min(mh.round + 1, 5)} de 5 · ${hard() ? "Champions" : "Master"}</div><h2>${title}</h2></div>
     <div class="dots" aria-label="${mh.round} de 5 escolhidos">${SLOTS.map((_, i) => `<i class="${i < mh.round ? "on" : ""}"></i>`).join("")}</div></div>`;
 }
 function renderSpin() {
@@ -449,9 +489,9 @@ function renderOffer() {
 function renderPlayers() {
   const t = mh.team;
   $("mh").innerHTML = header(`${teamLogo(t)} ${t.name} <small class="muted">${hard() ? t.year : t.event}</small>`) + `<div class="players">${inOrder(t.players).map(p => { const s = slotFor(p), i = t.players.indexOf(p); return hard()
-    ? `<button class="player" data-i="${i}" ${s ? "" : "disabled"}>${roleIco(p.agent.role)}
+    ? `<button class="player" data-i="${i}" ${s ? "" : "disabled"}>${photo(p)}${roleIco(p.agent.role)}
       <span class="nm"><span class="nn">${p.name}</span><small>${p.agent.role}${s === "Flex" ? " → Flex" : ""}${s ? "" : picked(p) ? " · já está no time" : " · sem vaga"}</small></span></button>`
-    : `<button class="player" data-i="${i}" ${s ? "" : "disabled"}>${img(p.agent.icon)}
+    : `<button class="player" data-i="${i}" ${s ? "" : "disabled"}>${photo(p)}${img(p.agent.icon)}
       <span class="nm"><span class="nn">${p.name}</span><small>${p.agent.name} · ${p.agent.role}${s === "Flex" ? " → Flex" : ""}${s ? "" : picked(p) ? " · já está no time" : " · sem vaga"}</small></span>
       <span class="kda"><small>K/D/A</small>${kda(p)}</span><span class="rating">${p.rating.toFixed(2)}</span></button>`; }).join("")}</div>`
     + `<div class="center"><button class="ghost" id="back">Voltar aos times</button></div>` + slotsHtml();
@@ -475,7 +515,7 @@ function bracketHtml(lostAt) {
 }
 function renderReady() {
   const { base, chem } = myPower();
-  $("mh").innerHTML = `<div class="center"><div class="round">Champions Mayhem · ${hard() ? "Difícil" : "Fácil"}</div><h2 class="mh-title">Pronto para o torneio</h2>
+  $("mh").innerHTML = `<div class="center"><div class="round">Champions Mayhem · ${hard() ? "Champions" : "Master"}</div><h2 class="mh-title">Pronto para o torneio</h2>
     ${hard() ? '<p class="muted">A força do seu time só aparece no fim.</p>' : `<p class="muted">Rating médio <b class="rating">${base.toFixed(2)}</b>${chem ? ` · química +${chem.toFixed(2)}` : ""}</p>`}</div>
     ${slotsHtml()}<div class="center"><button id="go">Jogar</button></div>`;
   mh.lastSlot = null;
@@ -488,8 +528,9 @@ function lineup(ps, reveal = !hard()) {
 }
 function renderMatch() {
   // adversários ficam mais fortes a cada fase (faixas da lista ordenada por força)
-  const n = TEAMS.length, bands = [[0, .6], [.3, .8], [.55, 1], [.75, 1]][mh.stage];
-  const opp = pick(TEAMS.slice(Math.floor(bands[0] * n), Math.floor(bands[1] * n)));
+  // a grande final é sempre contra um time que chegou de verdade a uma final (campeão ou vice)
+  const n = TEAMS.length, bands = [[0, .6], [.3, .8], [.55, 1]][mh.stage];
+  const opp = mh.stage === 3 ? pick(FINALISTS) : pick(TEAMS.slice(Math.floor(bands[0] * n), Math.floor(bands[1] * n)));
   const oppPlayers = opp.players.slice().sort((a, b) => b.rating - a.rating).slice(0, 5);
   $("mh").innerHTML = `<div class="round center">${STAGES[mh.stage]}</div>${bracketHtml()}
     <div class="vs"><div><h3>Seu time</h3>${lineup(SLOTS.map(s => mh.picks[s]))}</div><div class="big">VS</div>
@@ -506,7 +547,7 @@ const LINES = { // {me} = jogador seu, {opp} = jogador adversário, {map}, {site
 };
 function simulateSeries(opp, oppPlayers) {
   const { base, chem } = myPower(), mine = SLOTS.map(s => mh.picks[s]);
-  const p = 1 / (1 + Math.exp(-(base + chem - opp.power) * 14));
+  const p = 1 / (1 + Math.exp(-(base + chem - opp.power - (mh.stage === 3 ? FINAL_PRESSURE : 0)) * 14));
   const need = mh.stage === 3 ? 3 : 2; // final é MD5
   const pool = MAPS.slice().sort(() => Math.random() - .5);
   const plays = new Map(mine.map(p => [p, 0]));
@@ -580,12 +621,113 @@ function renderEnd(champion, mapsList, s) {
   $("restart").onclick = newRun;
 }
 
+// ---------- Desafios diários: Fala e Skin (1 por dia, iguais para todos: a data UTC é a semente) ----------
+const daySeed = salt => [...today + salt].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
+const nextDay = () => { const m = Math.ceil((Date.parse(today) + 864e5 - Date.now()) / 6e4); return `${Math.floor(m / 60)}h ${m % 60}min`; };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const load = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } };
+const shakeIt = el => { el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); };
+// busca com lista e setas, igual à do Clássico; opts(texto) devolve [{label, icon, value}]
+function search(input, ul, opts, onPick) {
+  let sel = 0;
+  input.addEventListener("input", () => {
+    const t = input.value.trim().toLowerCase(); sel = 0; ul.innerHTML = "";
+    (t ? opts(t) : []).slice(0, 30).forEach((o, i) => {
+      const li = document.createElement("li"); if (!i) li.className = "sel";
+      li.innerHTML = img(o.icon); li.append(o.label); li.onclick = () => { input.value = ""; ul.innerHTML = ""; onPick(o.value); }; ul.append(li);
+    });
+  });
+  input.addEventListener("keydown", e => {
+    const items = [...ul.children]; if (!items.length) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[sel].className = ""; sel = (sel + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length; items[sel].className = "sel"; }
+    else if (e.key === "Enter") items[sel].click();
+  });
+}
+const has = (name, t) => name.toLowerCase().split(/[\s/-]+/).some(w => w.startsWith(t)) || name.toLowerCase().startsWith(t);
+const chip = (ok, label, icon, animate) => `<div class="chip ${ok ? "ok" : "bad"}${animate ? "" : " still"}">${img(icon)}${label}</div>`;
+const doneHtml = (title, text, pic) => `<div class="win">${img(pic)}<div><h2>${title}</h2><p>${text}</p><p class="next-day">Novo desafio em ${nextDay()}</p></div></div>`;
+
+// Fala: frases famosas traduzidas (podem não bater palavra por palavra com a dublagem)
+const QUOTES = [
+  ["Brimstone", "Abram o céu!"], ["Brimstone", "Preparem-se para o fogo do inferno!"],
+  ["Viper", "Bem-vindos ao meu mundo!"],
+  ["Omen", "Eu estou em todo lugar."], ["Omen", "Dispersem!"],
+  ["Killjoy", "É melhor vocês correrem."],
+  ["Cypher", "Eu sei exatamente onde vocês estão."], ["Cypher", "Onde estão todos escondidos?"],
+  ["Sova", "Não há para onde fugir!"], ["Sova", "Eu sou o caçador!"],
+  ["Sage", "Seu dever ainda não acabou."],
+  ["Phoenix", "A brincadeira acabou, você tá morto!"], ["Phoenix", "Vamos nessa!"],
+  ["Jett", "Saiam da minha frente!"], ["Jett", "Olha só isso!"],
+  ["Reyna", "A caçada começou."],
+  ["Raze", "Fogo no buraco!"], ["Raze", "Lá vem a festa!"],
+  ["Breach", "Tirem os pés do chão!"],
+  ["KAY/O", "Vocês. Estão. Impotentes!"],
+  ["Chamber", "Quer brincar? Então vamos brincar."],
+  ["Clove", "Ainda não morri!"],
+];
+const quote = QUOTES[daySeed("fala") % QUOTES.length], qAns = agentBy(quote[0]), FKEY = "valdle-fala-" + today;
+let fGuessed = [];
+$("quote").textContent = `“ ${quote[1]} ”`;
+function falaGuess(a, animate = true) {
+  if (fGuessed.includes(a.name) || $("fq").disabled) return;
+  fGuessed.push(a.name); store(FKEY, fGuessed);
+  const ok = a === qAns, wrong = fGuessed.length - (ok ? 1 : 0);
+  $("fguesses").insertAdjacentHTML("afterbegin", chip(ok, a.name, a.icon, animate));
+  $("fhint").textContent = ok ? "" : wrong >= 6 ? `Dica: ${qAns.role}, lançado em ${qAns.year}` : wrong >= 3 ? `Dica: é ${qAns.role.toLowerCase()}` : "";
+  if (!ok) { if (animate) shakeIt($("fq")); return; }
+  $("fq").disabled = true;
+  setTimeout(() => $("fwin").innerHTML = doneHtml(`GG! Era ${qAns.name}`, `Você acertou em ${plural(fGuessed.length, "tentativa")}.`, qAns.portrait), animate ? 500 : 0);
+}
+search($("fq"), $("flist"), t => AGENTS.filter(a => has(a.name, t) && !fGuessed.includes(a.name)).map(a => ({ label: a.name, icon: a.icon, value: a })), falaGuess);
+
+// Skin: primeiro a arma, depois a skin; a imagem afasta a cada erro
+const SKEY = "valdle-skin-" + today;
+let WEAPONS = [], skin = null, sGuessed = [];
+const zoomFor = wrong => Math.max(1, 3.5 - wrong * 0.5);
+function skinState() {
+  const right = sGuessed.filter(g => g === skin.weapon.name || g === skin.name).length; // 0: arma, 1: skin, 2: fim
+  return { step: right, wrong: sGuessed.length - right };
+}
+function skinRender() {
+  const { step, wrong } = skinState();
+  $("skinimg").style.setProperty("--z", step === 2 ? 1 : zoomFor(wrong));
+  $("sstep").textContent = step === 0 ? "1/2 · Qual é a arma?" : step === 1 ? `2/2 · Qual skin de ${skin.weapon.name}?` : "";
+  $("sq").placeholder = step === 0 ? "Digite o nome da arma..." : "Digite o nome da skin...";
+  $("sq").disabled = step === 2;
+}
+function skinGuess(name, animate = true) {
+  const { step } = skinState();
+  if (step === 2 || sGuessed.includes(name)) return;
+  sGuessed.push(name); store(SKEY, sGuessed);
+  const ok = step === 0 ? name === skin.weapon.name : name === skin.name;
+  const icon = step === 0 ? WEAPONS.find(w => w.name === name)?.icon : skin.weapon.skins.find(k => k.name === name)?.icon;
+  $("sguesses").insertAdjacentHTML("afterbegin", chip(ok, name, icon, animate));
+  skinRender();
+  if (!ok && animate) shakeIt($("sq"));
+  if (ok && step === 1) setTimeout(() => $("swin").innerHTML = doneHtml(`GG! Era ${skin.name}`, `Você acertou em ${plural(sGuessed.length, "tentativa")}.`, ""), animate ? 700 : 0);
+}
+function initSkin(weapons) {
+  WEAPONS = weapons.filter(w => w.category !== "EEquippableCategory::Melee").map(w => ({ name: w.displayName, icon: w.displayIcon,
+    skins: w.skins.filter(k => k.displayIcon && !/Padrão|aleatória/i.test(k.displayName)).map(k => ({ name: k.displayName, icon: k.displayIcon, uuid: k.uuid })) }));
+  const all = WEAPONS.flatMap(w => w.skins.map(k => ({ ...k, weapon: w }))).sort((a, b) => a.uuid < b.uuid ? -1 : 1);
+  skin = all[daySeed("skin") % all.length];
+  const s = daySeed("zoom"); // ponto do zoom fixo no dia, sempre em cima da arma
+  $("skinimg").style.setProperty("--ox", 25 + s % 50 + "%"); $("skinimg").style.setProperty("--oy", 40 + (s >> 8) % 20 + "%");
+  $("skinimg").src = skin.icon;
+  skinRender();
+  search($("sq"), $("slist"), t => skinState().step === 0
+    ? WEAPONS.filter(w => has(w.name, t) && !sGuessed.includes(w.name)).map(w => ({ label: w.name, icon: w.icon, value: w.name }))
+    : skin.weapon.skins.filter(k => has(k.name, t) && !sGuessed.includes(k.name)).map(k => ({ label: k.name, icon: k.icon, value: k.name })), skinGuess);
+  const saved = load(SKEY); saved.forEach(n => skinGuess(n, false));
+}
+
 // ---------- Imagens da API pública (ícones, retratos, mapa de fundo) ----------
 const api = path => fetch("https://valorant-api.com/v1/" + path).then(r => r.json()).then(j => j.data);
 Promise.allSettled([
   api("agents?isPlayableCharacter=true").then(data => data.forEach(d => {
     const a = agentBy(d.displayName); if (a) { a.icon = d.displayIconSmall || d.displayIcon; a.portrait = d.fullPortrait || ""; }
   })),
+  api("weapons?language=pt-BR").then(initSkin).catch(() => $("sstep").textContent = "Não deu para carregar as skins agora. Tente recarregar a página."),
   api("maps").then(maps => {
     const playable = maps.filter(m => m.splash && m.tacticalDescription);
     if (playable.length) MAPS = playable.map(m => m.displayName);
@@ -598,8 +740,9 @@ Promise.allSettled([
   let saved = [];
   try { saved = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
   saved.forEach(n => { const a = AGENTS.find(a => a.name === n); if (a) guess(a, false); });
+  load(FKEY).forEach(n => { const a = AGENTS.find(a => a.name === n); if (a) falaGuess(a, false); });
   newRun();
-  try { if (localStorage.getItem("valdle-tab") === "mayhem") document.querySelector('[data-tab="mayhem"]').click(); } catch {}
+  try { document.querySelector(`[data-tab="${localStorage.getItem("valdle-tab")}"]`)?.click(); } catch {}
 });
 </script>
 </body>
