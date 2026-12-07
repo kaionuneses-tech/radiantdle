@@ -574,7 +574,7 @@ const TEAM_LOGOS = {
   "VS":"https://owcdn.net/img/6217116c87b89.png"
 };
 
-// Fotos dos jogadores: vlr.gg (owcdn)
+// Fotos dos jogadores: vlr.gg (owcdn); as que faltam vêm da Liquipedia (CC BY-SA 3.0)
 const PLAYER_PHOTOS = {
   "aaaay":"https://owcdn.net/img/6780cc68aef3a.png",
   "adverso":"https://owcdn.net/img/69ebd920b5b96.png",
@@ -606,7 +606,6 @@ const PLAYER_PHOTOS = {
   "boo":"https://owcdn.net/img/6af3c176df49b.png",
   "boostio":"https://owcdn.net/img/641693760f427.png",
   "borkum":"https://owcdn.net/img/65a8f72fc3081.png",
-  "brawk":"https://owcdn.net/img/697426e1f3308.png",
   "buzz":"https://owcdn.net/img/696cbe96ec066.png",
   "c0m":"https://owcdn.net/img/641693c3a0312.png",
   "carpe":"https://owcdn.net/img/696cbea3e5601.png",
@@ -837,5 +836,21 @@ const PLAYER_PHOTOS = {
   "zhe":"https://owcdn.net/img/6739e1d4086dd.png",
   "zmjjkk":"https://owcdn.net/img/677fe40edf9da.png",
   "zombs":"https://owcdn.net/img/6399aa246e538.png",
-  "zyppan":"https://owcdn.net/img/69a8bfacbffc8.png"
+  "zyppan":"https://owcdn.net/img/69a8bfacbffc8.png",
+  "will":"https://liquipedia.net/commons/images/thumb/8/81/100_Thieves_Will_at_the_VALORANT_Champions_2022.jpg/240px-100_Thieves_Will_at_the_VALORANT_Champions_2022.jpg",
+  "santagolf":"https://liquipedia.net/commons/images/thumb/c/c9/ChAlalala_2021.jpg/240px-ChAlalala_2021.jpg",
+  "superbuss":"https://liquipedia.net/commons/images/thumb/4/49/SuperBuss_at_VCT_2023_Pacific_League.jpg/240px-SuperBuss_at_VCT_2023_Pacific_League.jpg",
+  "brawk":"https://liquipedia.net/commons/images/thumb/f/f2/NRG_brawk_with_the_Valorant_Champions_trophy.jpg/240px-NRG_brawk_with_the_Valorant_Champions_trophy.jpg",
+  "surf":"https://liquipedia.net/commons/images/thumb/f/f0/XERXIA_Surf_at_Masters_Reykjavik_2022.jpg/240px-XERXIA_Surf_at_Masters_Reykjavik_2022.jpg",
+  "noman":"https://liquipedia.net/commons/images/thumb/3/3c/NoMan_at_VALORANT_Masters_Santiago_2026.jpg/240px-NoMan_at_VALORANT_Masters_Santiago_2026.jpg",
+  "demon1":"https://liquipedia.net/commons/images/thumb/a/af/ENVY_Demon1_at_VCT_2026_Americas_Stage_2.jpg/240px-ENVY_Demon1_at_VCT_2026_Americas_Stage_2.jpg",
+  "spikezin":"https://liquipedia.net/commons/images/thumb/d/d6/LEV_spikeziN_at_VALORANT_Masters_London_2026.jpg/240px-LEV_spikeziN_at_VALORANT_Masters_London_2026.jpg",
+  "splash":"https://liquipedia.net/commons/images/thumb/b/b3/TYLOO_Splash_at_VCT_Champions_2026.jpg/240px-TYLOO_Splash_at_VCT_Champions_2026.jpg",
+  "ara":"https://liquipedia.net/commons/images/thumb/8/8a/GX_Ara_at_VCT_EMEA_Kickoff_2026.jpg/240px-GX_Ara_at_VCT_EMEA_Kickoff_2026.jpg",
+  "gsr":"https://liquipedia.net/commons/images/thumb/e/e1/Liquid_GST_at_VCT_Champions_2026.jpg/240px-Liquid_GST_at_VCT_Champions_2026.jpg",
+  "s0pp":"https://liquipedia.net/commons/images/thumb/e/ed/FUT_s0pp_at_Valorant_Champions_2026.jpg/240px-FUT_s0pp_at_Valorant_Champions_2026.jpg",
+  "akeman":"https://liquipedia.net/commons/images/thumb/8/89/DRG_Akeman_at_Valorant_Champions_2025.jpg/240px-DRG_Akeman_at_Valorant_Champions_2025.jpg",
+  "koshmaras":"https://liquipedia.net/commons/images/thumb/0/00/TH_Koshmaras_at_VCT_EMEA_Stage_1_2026.jpg/240px-TH_Koshmaras_at_VCT_EMEA_Stage_1_2026.jpg",
+  "erv":"https://liquipedia.net/commons/images/thumb/3/35/TYLOO_Erv_at_VCT_Champions_2026.jpg/240px-TYLOO_Erv_at_VCT_Champions_2026.jpg",
+  "crownfisher":"https://liquipedia.net/commons/images/thumb/a/ae/JD_crownfisher_at_VCT_Champions_2026.jpg/240px-JD_crownfisher_at_VCT_Champions_2026.jpg"
 };
