@@ -418,8 +418,8 @@ const hard = () => mh.mode === "dificil";
 const teamLogo = t => `<span class="logo"><span class="logo-tag">${t.tag}</span>${TEAM_LOGOS[t.tag] ? `<img src="${TEAM_LOGOS[t.tag]}" alt="" onerror="this.remove()">` : ""}</span>`;
 // no difícil a ordem dos jogadores não pode entregar o rating (data.js vem ordenado por rating)
 const inOrder = ps => hard() ? ps.slice().sort((a, b) => a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1) : ps;
-// foto do vlr.gg ou da Liquipedia (que bloqueia imagens com referer de outro site); sem foto (ou se não carregar) fica a silhueta escura do quadro
-const photo = p => { const u = typeof PLAYER_PHOTOS !== "undefined" && PLAYER_PHOTOS[p.name.toLowerCase()]; return `<span class="ph">${u ? `<img src="${u}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>`; };
+// foto do vlr.gg (owcdn exige referer) ou da Liquipedia (bloqueia referer de outro site); sem foto (ou se não carregar) fica a silhueta escura do quadro
+const photo = p => { const u = typeof PLAYER_PHOTOS !== "undefined" && PLAYER_PHOTOS[p.name.toLowerCase()]; return `<span class="ph">${u ? `<img src="${u}" alt="" loading="lazy"${u.includes("liquipedia") ? ' referrerpolicy="no-referrer"' : ""} onerror="this.remove()">` : ""}</span>`; };
 const picked = p => Object.values(mh.picks).some(x => x.name === p.name);
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
